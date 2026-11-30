@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang=zh>
+<head>
+    <!-- so meta -->
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="HandheldFriendly" content="True">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+    <meta name="description" content="结论先说：ZendMM 是「2 MiB chunk + 4 KiB page + 30 档 bin」的用户态 slab 分配器，分层和 Linux 的 buddy&#x2F;SLUB 高度同构；但它按「请求」这个 epoch 整体重置，而且只面对虚拟地址、不面对物理页。这是它和 Linux 最本质的两个差别。2026 年的 PHP2Shell 能跨请求 UAF，根因之一就是这套「请求结束只重置元">
+<meta property="og:type" content="article">
+<meta property="og:title" content="PHP 的堆是怎么工作的：ZendMM 与 Linux slab&#x2F;buddy 对照">
+<meta property="og:url" content="http://example.com/2026/10/21/zendmm-vs-linux/index.html">
+<meta property="og:site_name" content="Blog de Назриндак">
+<meta property="og:description" content="结论先说：ZendMM 是「2 MiB chunk + 4 KiB page + 30 档 bin」的用户态 slab 分配器，分层和 Linux 的 buddy&#x2F;SLUB 高度同构；但它按「请求」这个 epoch 整体重置，而且只面对虚拟地址、不面对物理页。这是它和 Linux 最本质的两个差别。2026 年的 PHP2Shell 能跨请求 UAF，根因之一就是这套「请求结束只重置元">
+<meta property="og:locale">
+<meta property="article:published_time" content="2026-10-21T14:45:00.000Z">
+<meta property="article:modified_time" content="2026-10-22T10:48:26.866Z">
+<meta property="article:author" content="NázrinKacsa">
+<meta property="article:tag" content="pwn">
+<meta property="article:tag" content="php">
+<meta property="article:tag" content="heap">
+<meta property="article:tag" content="linux">
+<meta name="twitter:card" content="summary">
+    
+    
+      
+        
+          <link rel="shortcut icon" href="/images/favicon.ico">
+        
+      
+      
+        
+          <link rel="icon" type="image/png" href="/images/favicon-192x192.png" sizes="192x192">
+        
+      
+      
+        
+          <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+        
+      
+    
+    <!-- title -->
+    <title>PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照</title>
+    <!-- async scripts -->
+    <!-- Google Analytics -->
+
+  <script async src="https://www.googletagmanager.com/gtag/js?id=UA-86660611-1"></script>
+  <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'UA-86660611-1');
+  </script>
+
+
+    <!-- Umami Analytics -->
+
+
+    <!-- styles -->
+    
+<link rel="stylesheet" href="/css/style.css">
+
+    <!-- persian styles -->
+    
+    <!-- rss -->
+    
+    
+	<!-- mathjax -->
+	
+<meta name="generator" content="Hexo 7.3.0"></head>
+
+<body class="max-width mx-auto px3 ltr">
+    
+      <div id="header-post">
+  <a id="menu-icon" href="#" aria-label="Menu"><i class="fa-solid fa-bars fa-lg"></i></a>
+  <a id="menu-icon-tablet" href="#" aria-label="Menu"><i class="fa-solid fa-bars fa-lg"></i></a>
+  <a id="top-icon-tablet" href="#" aria-label="Top" onclick="$('html, body').animate({ scrollTop: 0 }, 'fast');" style="display:none;"><i class="fa-solid fa-chevron-up fa-lg"></i></a>
+  <span id="menu">
+    <span id="nav">
+      <ul>
+        <!--
+       --><li><a href="/">Home</a></li><!--
+     --><!--
+       --><li><a href="/about/">About</a></li><!--
+     --><!--
+       --><li><a href="/archives/">Writing</a></li><!--
+     --><!--
+       --><li><a target="_blank" rel="noopener" href="https://github.com/NazrinDuck">Projects</a></li><!--
+     --><!--
+       --><li><a href="/tags">tags</a></li><!--
+     -->
+      </ul>
+    </span>
+    <br/>
+    <span id="actions">
+      <ul>
+        
+        <li><a class="icon" aria-label="Previous post" href="/2026/11/30/cve-2026-30333-elk-gc-uaf/"><i class="fa-solid fa-chevron-left" aria-hidden="true" onmouseover="$('#i-prev').toggle();" onmouseout="$('#i-prev').toggle();"></i></a></li>
+        
+        
+        <li><a class="icon" aria-label="Next post" href="/2026/01/29/2026qxy/"><i class="fa-solid fa-chevron-right" aria-hidden="true" onmouseover="$('#i-next').toggle();" onmouseout="$('#i-next').toggle();"></i></a></li>
+        
+        <li><a class="icon" aria-label="Back to top" href="#" onclick="$('html, body').animate({ scrollTop: 0 }, 'fast');"><i class="fa-solid fa-chevron-up" aria-hidden="true" onmouseover="$('#i-top').toggle();" onmouseout="$('#i-top').toggle();"></i></a></li>
+        <li><a class="icon" aria-label="Share post" href="#"><i class="fa-solid fa-share-alt" aria-hidden="true" onmouseover="$('#i-share').toggle();" onmouseout="$('#i-share').toggle();" onclick="$('#share').toggle();return false;"></i></a></li>
+      </ul>
+      <span id="i-prev" class="info" style="display:none;">Previous post</span>
+      <span id="i-next" class="info" style="display:none;">Next post</span>
+      <span id="i-top" class="info" style="display:none;">Back to top</span>
+      <span id="i-share" class="info" style="display:none;">Share post</span>
+    </span>
+    <br/>
+    <div id="share" style="display: none">
+      <ul>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.facebook.com/sharer.php?u=http://example.com/2026/10/21/zendmm-vs-linux/"><i class="fab fa-facebook " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://twitter.com/share?url=http://example.com/2026/10/21/zendmm-vs-linux/&text=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-twitter " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.linkedin.com/shareArticle?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-linkedin " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://pinterest.com/pin/create/bookmarklet/?url=http://example.com/2026/10/21/zendmm-vs-linux/&is_video=false&description=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-pinterest " aria-hidden="true"></i></a></li>
+  <li><a class="icon" href="mailto:?subject=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照&body=Check out this article: http://example.com/2026/10/21/zendmm-vs-linux/"><i class="fa-solid fa-envelope " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://getpocket.com/save?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-get-pocket " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://reddit.com/submit?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-reddit " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.stumbleupon.com/submit?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-stumbleupon " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://digg.com/submit?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-digg " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.tumblr.com/share/link?url=http://example.com/2026/10/21/zendmm-vs-linux/&name=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照&description="><i class="fab fa-tumblr " aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://news.ycombinator.com/submitlink?u=http://example.com/2026/10/21/zendmm-vs-linux/&t=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-hacker-news " aria-hidden="true"></i></a></li>
+</ul>
+
+    </div>
+    
+    
+      <div id="toc">
+        <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-ZendMM-%E7%9A%84%E4%B8%89%E4%B8%AA%E5%B1%82%E6%AC%A1"><span class="toc-number">1.</span> <span class="toc-text">1. ZendMM 的三个层次</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-chunk-%E4%B8%8E-page"><span class="toc-number">2.</span> <span class="toc-text">2. chunk 与 page</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E4%B8%89%E6%9D%A1%E5%88%86%E9%85%8D%E8%B7%AF%E5%BE%84"><span class="toc-number">3.</span> <span class="toc-text">3. 三条分配路径</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-small%EF%BC%9A30-%E6%A1%A3-bin"><span class="toc-number">3.1.</span> <span class="toc-text">3.1 small：30 档 bin</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-small-%E7%9A%84%E5%8A%A0%E5%9B%BA"><span class="toc-number">3.2.</span> <span class="toc-text">3.2 small 的加固</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-large%EF%BC%9A%E9%A1%B5%E7%BA%A7-best-fit"><span class="toc-number">3.3.</span> <span class="toc-text">3.3 large：页级 best-fit</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-huge%EF%BC%9A%E7%9B%B4%E6%8E%A5-mmap"><span class="toc-number">3.4.</span> <span class="toc-text">3.4 huge：直接 mmap</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E4%B8%A4%E5%A5%97%E8%AE%B0%E8%B4%A6%EF%BC%9Aused-%E4%B8%8E-real"><span class="toc-number">4.</span> <span class="toc-text">4. 两套记账：used 与 real</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-memory-limit-%E4%B8%8E-OOM"><span class="toc-number">5.</span> <span class="toc-text">5. memory_limit 与 OOM</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E6%A3%80%E6%9F%A5%E7%82%B9"><span class="toc-number">5.1.</span> <span class="toc-text">5.1 检查点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-8-5-12-%E7%9A%84%E6%94%B9%E6%B3%95"><span class="toc-number">5.2.</span> <span class="toc-text">5.2 8.5.12 的改法</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E8%AF%B7%E6%B1%82%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E6%8C%89%E8%AF%B7%E6%B1%82%E9%87%8D%E7%BD%AE"><span class="toc-number">6.</span> <span class="toc-text">6. 请求生命周期：为什么要按请求重置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%92%8C-Linux-%E7%9A%84%E5%AF%B9%E7%85%A7"><span class="toc-number">7.</span> <span class="toc-text">7. 和 Linux 的对照</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E7%BB%84%E4%BB%B6%E6%98%A0%E5%B0%84"><span class="toc-number">7.1.</span> <span class="toc-text">7.1 组件映射</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-%E5%83%8F%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-number">7.2.</span> <span class="toc-text">7.2 像的地方</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-3-%E4%B8%8D%E5%83%8F%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-number">7.3.</span> <span class="toc-text">7.3 不像的地方</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-4-%E6%9B%B4%E8%BF%91%E7%9A%84%E4%BA%B2%E6%88%9A%EF%BC%9Ajemalloc-%E5%92%8C-pool"><span class="toc-number">7.4.</span> <span class="toc-text">7.4 更近的亲戚：jemalloc 和 pool</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E8%BF%99%E5%AF%B9-PHP2Shell-%E6%84%8F%E5%91%B3%E7%9D%80%E4%BB%80%E4%B9%88"><span class="toc-number">8.</span> <span class="toc-text">8. 这对 PHP2Shell 意味着什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E6%BA%90%E7%A0%81%E7%B4%A2%E5%BC%95"><span class="toc-number">9.</span> <span class="toc-text">9. 源码索引</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-number">10.</span> <span class="toc-text">10. 参考资料</span></a></li></ol>
+      </div>
+    
+  </span>
+</div>
+
+    
+    <div class="content index py4 ">
+        
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+  <header>
+    
+    <h1 class="posttitle p-name" itemprop="name headline">
+        PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照
+    </h1>
+
+
+
+    <div class="meta">
+      <span class="author p-author h-card" itemprop="author" itemscope itemtype="http://schema.org/Person">
+        <span class="p-name" itemprop="name">NázrinKacsa</span>
+      </span>
+      
+    <div class="postdate">
+      
+        <time datetime="2026-10-21T14:45:00.000Z" class="dt-published" itemprop="datePublished">2026-10-21</time>
+        
+      
+    </div>
+
+
+      
+
+      
+    <div class="article-tag">
+        <i class="fa-solid fa-tag"></i>
+        <a class="p-category" href="/tags/heap/" rel="tag">heap</a>, <a class="p-category" href="/tags/linux/" rel="tag">linux</a>, <a class="p-category" href="/tags/php/" rel="tag">php</a>, <a class="p-category" href="/tags/pwn/" rel="tag">pwn</a>
+    </div>
+
+
+      <span id="busuanzi_container_page_pv">
+        本文总阅读量<span id="busuanzi_value_page_pv"></span>次
+      </span>
+    </div>
+  </header>
+  
+
+  <div class="content e-content" itemprop="articleBody">
+    <blockquote>
+<p>结论先说：ZendMM 是「2 MiB chunk + 4 KiB page + 30 档 bin」的用户态 slab 分配器，分层和 Linux 的 buddy&#x2F;SLUB 高度同构；但它按「请求」这个 epoch 整体重置，而且只面对虚拟地址、不面对物理页。这是它和 Linux 最本质的两个差别。2026 年的 PHP2Shell 能跨请求 UAF，根因之一就是这套「请求结束只重置元数据、不清页、chunk 缓存复用」的设计。</p>
+</blockquote>
+<p>行号基于 PHP 8.5.11 的 <code>Zend/zend_alloc.c</code>（修复前的 8.5 分支，3592 行）。8.5.12 之后分配器改了不少，文末单列。</p>
+<h2 id="1-ZendMM-的三个层次"><a href="#1-ZendMM-的三个层次" class="headerlink" title="1. ZendMM 的三个层次"></a>1. ZendMM 的三个层次</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">PHP 代码 / 扩展</span><br><span class="line">   │  emalloc() ecalloc() erealloc() efree()      ← Zend/zend_alloc.h 的宏</span><br><span class="line">   ▼</span><br><span class="line">ZendMM（Zend/zend_alloc.c）</span><br><span class="line">   │  mmap/munmap，chunk 按 2 MiB 对齐</span><br><span class="line">   ▼</span><br><span class="line">OS</span><br></pre></td></tr></table></figure>
+
+<p>几个容易忽略的边界：</p>
+<ul>
+<li>OPcache 的共享内存有自己的分配器（<code>zend_shared_alloc</code>），不走 ZendMM。</li>
+<li><code>pemalloc(ptr, 1)</code> 这类 persistent 分配直接走系统 <code>malloc</code>，用于跨请求常驻的数据。</li>
+<li>huge 分配（大于 2 MiB − 4 KiB）直接 <code>mmap</code>，不经过 chunk。</li>
+<li>NTS 下每个进程一个 heap；ZTS 下每个线程一个。FPM worker 的 heap 跨请求常驻，这一点后面会反复用到。</li>
+<li>调试时可以 <code>USE_ZEND_ALLOC=0</code> 切回系统 malloc，配合 Valgrind&#x2F;ASan 找 UAF 更直接，但也就看不到 ZendMM 的行为了。</li>
+</ul>
+<h2 id="2-chunk-与-page"><a href="#2-chunk-与-page" class="headerlink" title="2. chunk 与 page"></a>2. chunk 与 page</h2><table>
+<thead>
+<tr>
+<th>常量</th>
+<th>值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ZEND_MM_CHUNK_SIZE</code></td>
+<td>2 MiB</td>
+<td>一个 chunk</td>
+</tr>
+<tr>
+<td><code>ZEND_MM_PAGE_SIZE</code></td>
+<td>4 KiB</td>
+<td>一个 page</td>
+</tr>
+<tr>
+<td><code>ZEND_MM_PAGES</code></td>
+<td>512</td>
+<td>每个 chunk 的页数</td>
+</tr>
+<tr>
+<td><code>ZEND_MM_FIRST_PAGE</code></td>
+<td>1</td>
+<td>page 0 存 chunk 头，不参与分配</td>
+</tr>
+<tr>
+<td><code>ZEND_MM_MAX_SMALL_SIZE</code></td>
+<td>3072 B</td>
+<td>small bin 上限</td>
+</tr>
+<tr>
+<td><code>ZEND_MM_MAX_LARGE_SIZE</code></td>
+<td>2093056 B</td>
+<td>large 上限（2 MiB − 4 KiB）</td>
+</tr>
+<tr>
+<td><code>ZEND_MM_BINS</code></td>
+<td>30</td>
+<td>bin 档数</td>
+</tr>
+</tbody></table>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">2 MiB chunk（2 MiB 对齐）</span><br><span class="line">0x000000  ┌──────────────────────────────────────────────┐</span><br><span class="line">          │ chunk 头（page 0）：                          │</span><br><span class="line">          │   heap* / next / prev / free_pages / free_tail│</span><br><span class="line">          │   heap_slot（仅 main chunk 内嵌）             │</span><br><span class="line">          │   free_map[8]   ← 512 页，每页 1 bit：1=占用（32 位为 [16]）│</span><br><span class="line">          │   map[512]      ← 每页 4 B：FRUN/LRUN/SRUN/NRUN│</span><br><span class="line">0x001000  ├──────────────────────────────────────────────┤</span><br><span class="line">          │ page 1 │ page 2 │ … │ page 511                │</span><br><span class="line">0x200000  └──────────────────────────────────────────────┘</span><br></pre></td></tr></table></figure>
+
+<p><code>map[]</code> 的四种状态（简化）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">FRUN  空闲页</span><br><span class="line">LRUN  大对象：连续 page_count 页</span><br><span class="line">SRUN  小对象 bin 块的首页，记录 bin 号和空闲计数</span><br><span class="line">NRUN  多页 bin 块的后续页，记录 bin 号和页内序号</span><br></pre></td></tr></table></figure>
+
+<p><code>free_map</code> 是页级位图，<code>map</code> 是页级类型数组；前者服务 large 的连续页搜索，后者服务 free&#x2F;GC 时判断每页属于谁。page 0 在初始化时就被标成 <code>LRUN(1)</code>，所以任何路径都不会把它当数据页发出去。</p>
+<h2 id="3-三条分配路径"><a href="#3-三条分配路径" class="headerlink" title="3. 三条分配路径"></a>3. 三条分配路径</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">size &lt;= 3072                → small bin（30 档，8 B 对齐，默认加固下最小可用 16 B）</span><br><span class="line">3072 &lt; size &lt;= 2093056      → large run（连续页）</span><br><span class="line">size &gt; 2093056              → huge（独立 mmap）</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：<code>ZEND_MM_HEAP_PROTECTION</code> 默认是 1，64 位下 <code>ZEND_MM_MIN_USEABLE_BIN_SIZE = 16</code>——<code>zend_mm_alloc_heap()</code> 会把小于 16 B 的请求抬到 16 B，<code>alloc_small</code>&#x2F;<code>free_small</code> 也断言 <code>bin_data_size &gt;= 16</code>。所以默认构建里 bin 0（8 B）永不使用，最小可用的 small 是 16 B；8 B 档只在 <code>HEAP_PROTECTION=0</code>（或 32 位 min 为 8）时才拿得到。</p>
+</blockquote>
+<h3 id="3-1-small：30-档-bin"><a href="#3-1-small：30-档-bin" class="headerlink" title="3.1 small：30 档 bin"></a>3.1 small：30 档 bin</h3><p>30 档的大小是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">8, 16, 24, 32, 40, 48, 56, 64, 80, 96,</span><br><span class="line">112, 128, 160, 192, 224, 256, 320, 384, 448, 512,</span><br><span class="line">640, 768, 896, 1024, 1280, 1536, 1792, 2048, 2560, 3072</span><br></pre></td></tr></table></figure>
+
+<p>每个 bin 预先算好「一次拿几页、切成几个槽」。例如：</p>
+<table>
+<thead>
+<tr>
+<th>bin 大小</th>
+<th>槽位数</th>
+<th>页数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>320</td>
+<td>64</td>
+<td>5</td>
+<td>64 × 320 &#x3D; 20480 &#x3D; 5 × 4096，正好填满</td>
+</tr>
+<tr>
+<td>2048</td>
+<td>8</td>
+<td>4</td>
+<td>每页 2 个</td>
+</tr>
+<tr>
+<td>3072</td>
+<td>4</td>
+<td>3</td>
+<td>4 × 3072 &#x3D; 12288 &#x3D; 3 × 4096</td>
+</tr>
+</tbody></table>
+<p>注意：槽位是<strong>按整个 bin 块连续排布</strong>的，不是每页各自取整。3072 的 bin 块里，第 1 个槽从 0 开始、第 2 个槽从 3072 开始，会跨过 4096 的页边界；分配器只保证不越过整块的末尾。第一次我按「每页 N 个」理解，是错的。</p>
+<p>快路径就是弹一个空闲槽：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">slot = heap-&gt;free_slot[bin];</span><br><span class="line"><span class="keyword">if</span> (slot != <span class="literal">NULL</span>) &#123;</span><br><span class="line">    heap-&gt;free_slot[bin] = decode_next(heap, slot);  <span class="comment">// 校验影子后取 next</span></span><br><span class="line">    <span class="keyword">return</span> slot;</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">return</span> alloc_bin_pages(heap, bin);                   <span class="comment">// 慢路径：拿整块页</span></span><br></pre></td></tr></table></figure>
+
+<p>慢路径 <code>zend_mm_alloc_small_slow()</code>（<code>zend_alloc.c:1338</code>）做四件事：</p>
+<ol>
+<li><code>zend_mm_alloc_pages()</code> 拿 <code>bin_pages[bin]</code> 个连续页；</li>
+<li>首页写 <code>SRUN</code>，后续页写 <code>NRUN</code>；</li>
+<li>把整块内存按 <code>bin_data_size</code> 切槽，从第 1 个槽串到最后一个槽，最后一个的 <code>next = NULL</code>；</li>
+<li>返回第 0 个槽（它不进入 free list）。</li>
+</ol>
+<p>释放是纯 LIFO：<code>zend_mm_free_small()</code> 把槽压回 <code>free_slot[bin]</code>，<strong>不还页、不清零、不做合并</strong>。</p>
+<p>这里还有一个常被误解的点：GC 不是「某页空了就还页」。bin 块的空闲计数记录在 <code>SRUN</code> 里，只有整个 bin 块的所有槽都空闲（计数等于 <code>bin_elements</code>）时，才把整块 <code>bin_pages</code> 页还给页分配器；块内部分空闲不会拆页回收。所以小对象一旦拿到页，就按整块粒度持有。</p>
+<h3 id="3-2-small-的加固"><a href="#3-2-small-的加固" class="headerlink" title="3.2 small 的加固"></a>3.2 small 的加固</h3><p><code>ZEND_MM_HEAP_PROTECTION</code> 默认开启：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">空闲槽的头 8 B 存 next 指针；</span><br><span class="line">空闲槽的尾 8 B 存 BSWAP(next) ^ heap-&gt;shadow_key；</span><br><span class="line">pop 时重新计算并比对，不匹配 → zend_mm_panic(&quot;zend_mm_heap corrupted&quot;)</span><br></pre></td></tr></table></figure>
+
+<p><code>shadow_key</code> 每次请求初始化时刷新，所以跨请求伪造 free list 需要同时知道上一请求的 key——这是 2026 年这条链上少数真正增加难度的设计。</p>
+<h3 id="3-3-large：页级-best-fit"><a href="#3-3-large：页级-best-fit" class="headerlink" title="3.3 large：页级 best-fit"></a>3.3 large：页级 best-fit</h3><ul>
+<li>在 chunk 的 <code>free_map</code> 里找连续的空闲页；<code>free_tail</code> 是 chunk 尾部连续空闲区的起始页号，扫描位置越过它就说明已经进入尾部那段全空闲区，可以提前收工。<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：<code>free_tail</code> 不是「上次搜到的位置」这类游标，每次扫描仍然从页 0 开始。结构体注释写的是 <code>number of continuous free pages at the end of chunk</code>：初始化 <code>free_tail = FIRST_PAGE = 1</code>，<code>free_pages + free_tail == PAGES</code> 表示空闲页全在尾部；best-fit 用 <code>i &gt;= free_tail</code> 提前终止，尾部命中时把 <code>free_tail</code> 推到 <code>page_num + pages_count</code>，未命中置为 <code>page_num</code>，释放区间紧邻尾部时还会往回退。</p>
+</blockquote>
+</li>
+<li>找到后置位 <code>free_map</code>、写 <code>map = LRUN(pages_count)</code>、<code>free_pages -= pages_count</code>，返回页首地址。</li>
+<li>当前 chunk 不够就沿环形链表找下一个 chunk；都没有就从 <code>cached_chunks</code> 取，取不到再 <code>mmap</code> 一个新的 2 MiB chunk。</li>
+<li>释放时复位 <code>free_map</code>&#x2F;<code>map</code>，<code>free_pages</code> 加回去；非主 chunk 如果整块空了，就按 <code>avg_chunks_count</code> 决定缓存还是 <code>munmap</code>。</li>
+<li>局部性优化：如果找了 3 步以上、且请求小于 8 页，会把命中的 chunk 挪到链表头。</li>
+</ul>
+<h3 id="3-4-huge：直接-mmap"><a href="#3-4-huge：直接-mmap" class="headerlink" title="3.4 huge：直接 mmap"></a>3.4 huge：直接 mmap</h3><ul>
+<li><code>new_size</code> 先按页对齐（Linux 上 4 KiB）。</li>
+<li>检查 <code>new_size &gt; heap-&gt;limit - heap-&gt;real_size</code>；不够先 GC，再不够就报 OOM。</li>
+<li><code>mmap(new_size, 2 MiB 对齐)</code>，实际会多映射一点再裁掉。</li>
+<li>记录进 <code>heap-&gt;huge_list</code>（ptr&#x2F;size&#x2F;next），<code>real_size += new_size</code>。</li>
+<li>释放时从链表摘除并 <code>munmap</code>，<code>real_size</code> 减回去。</li>
+</ul>
+<h2 id="4-两套记账：used-与-real"><a href="#4-两套记账：used-与-real" class="headerlink" title="4. 两套记账：used 与 real"></a>4. 两套记账：used 与 real</h2><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+<th>谁在用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>heap-&gt;size</code></td>
+<td>逻辑用量：small 按 bin 大小、large 按页数、huge 按对齐后大小 + 24 B 链表节点</td>
+<td><code>memory_get_usage(false)</code></td>
+</tr>
+<tr>
+<td><code>heap-&gt;real_size</code></td>
+<td>实际映射：每个 chunk 整块 2 MiB + 每个 huge 映射</td>
+<td><code>memory_get_usage(true)</code></td>
+</tr>
+</tbody></table>
+<p>实测（PHP 8.5.11，起始 <code>real = 2,097,152</code>，即 main chunk 已计入）：</p>
+<table>
+<thead>
+<tr>
+<th><code>str_repeat(&#39;a&#39;, n)</code></th>
+<th>used 增量</th>
+<th>real 增量</th>
+<th>路径</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>40</td>
+<td>0</td>
+<td>small，bin 40</td>
+</tr>
+<tr>
+<td>8</td>
+<td>40</td>
+<td>0</td>
+<td>small，bin 40（8 + 32 固定开销 → 40）</td>
+</tr>
+<tr>
+<td>9</td>
+<td>48</td>
+<td>0</td>
+<td>small，bin 48</td>
+</tr>
+<tr>
+<td>100</td>
+<td>160</td>
+<td>0</td>
+<td>small，bin 160</td>
+</tr>
+<tr>
+<td>3000</td>
+<td>3072</td>
+<td>0</td>
+<td>small，bin 3072</td>
+</tr>
+<tr>
+<td>5000</td>
+<td>8192</td>
+<td>0</td>
+<td>large，2 页</td>
+</tr>
+<tr>
+<td>2,000,000</td>
+<td>2,002,944</td>
+<td>2,097,152</td>
+<td>large，489 页，主 chunk 不够 → 新 chunk</td>
+</tr>
+<tr>
+<td>10,000,000</td>
+<td>10,002,456</td>
+<td>10,002,432</td>
+<td>huge，独立 mmap</td>
+</tr>
+</tbody></table>
+<p>这张表解释了两件事：</p>
+<ol>
+<li><code>memory_get_usage(true)</code> 以 2 MiB 为台阶跳，因为「申请一个 chunk」就是申请 2 MiB；哪怕只用一个页，<code>real_size</code> 也记 2 MiB。</li>
+<li><code>used</code> 是分配器口径，不是 <code>strlen</code>：<code>zend_string</code> 的头是 24 B（<code>_ZSTR_HEADER_SIZE = offsetof(zend_string, val)</code>），不是 32 B；<code>str_repeat</code> 走的是 <code>zend_string_safe_alloc()</code>，l&#x3D;0 时另有固定开销 <code>ZEND_MM_ALIGNED_SIZE(_ZSTR_STRUCT_SIZE(0)) = ALIGN8(24 + 0 + 1) = 32</code>，所以表里是「长度 + 32」再向上取 bin；大块按页取整。<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：① <code>zend_string</code> 头 24 B、不是 32 B，表值（1→40、9→48）没错，错的是「32 &#x3D; 结构体头」这个解释——32 是 <code>zend_string_safe_alloc</code> 的额外固定开销。② huge 的 <code>heap-&gt;size</code> 增量比页对齐后的 <code>new_size</code> 多 24 B：<code>zend_mm_alloc_huge()</code> 在 <code>heap-&gt;size += new_size</code> 之前先调 <code>zend_mm_add_huge_block()</code>，它用 <code>zend_mm_alloc_heap(sizeof(zend_mm_huge_list))</code> 分配链表节点（24 B），所以 10,000,000 的 used 增量是 10,002,456 而不是 10,002,432。③ <code>real_size</code> 对 huge 记的是页对齐后的 <code>new_size</code>，「2 MiB 台阶」只对 chunk 成立。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="5-memory-limit-与-OOM"><a href="#5-memory-limit-与-OOM" class="headerlink" title="5. memory_limit 与 OOM"></a>5. memory_limit 与 OOM</h2><h3 id="5-1-检查点"><a href="#5-1-检查点" class="headerlink" title="5.1 检查点"></a>5.1 检查点</h3><p>真正卡 limit 的地方是「需要新 chunk」「需要新 huge 映射」「realloc 需要扩映射」这三处，而<strong>不是</strong>每次 <code>emalloc</code>。以新 chunk 为例（简化）：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (ZEND_MM_CHUNK_SIZE &gt; heap-&gt;limit - heap-&gt;real_size) &#123;</span><br><span class="line">    <span class="keyword">if</span> (zend_mm_gc(heap)) &#123;</span><br><span class="line">        <span class="keyword">goto</span> get_chunk;                 <span class="comment">// GC 后够了</span></span><br><span class="line">    &#125; <span class="keyword">else</span> <span class="keyword">if</span> (heap-&gt;overflow == <span class="number">0</span>) &#123;</span><br><span class="line">        zend_mm_safe_error(heap,</span><br><span class="line">            <span class="string">&quot;Allowed memory size of %zu bytes exhausted (tried to allocate %zu bytes)&quot;</span>,</span><br><span class="line">            heap-&gt;limit, ZEND_MM_PAGE_SIZE * pages_count);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这里有个值得记住的错位：<strong>判断按 2 MiB 做，报错却按本次页数报</strong>。于是一个 40 字节的小分配，只要它需要新 chunk，就可能触发 OOM，而错误信息里的 <code>tried to allocate</code> 是 4096（或者 bin 块的页数 × 4096），不是 40。做 exploit 时，这个字段可以当作路径指纹。</p>
+<p><code>zend_mm_safe_error()</code>（<code>zend_alloc.c:395</code>）的流程是：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">heap-&gt;overflow = <span class="number">1</span>;</span><br><span class="line">zend_try &#123;</span><br><span class="line">    zend_error_noreturn(E_ERROR, ...);   <span class="comment">// 打印 fatal，不返回</span></span><br><span class="line">&#125; zend_catch &#123;</span><br><span class="line">&#125;</span><br><span class="line">zend_end_try();</span><br><span class="line">heap-&gt;overflow = <span class="number">0</span>;</span><br><span class="line">zend_bailout();                          <span class="comment">// longjmp 回执行器</span></span><br></pre></td></tr></table></figure>
+
+<p>CLI 实测：<code>memory_limit=8M</code> 时分配 16 MiB：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Fatal error: Allowed memory size of 8388608 bytes exhausted</span><br><span class="line">(tried to allocate 16777248 bytes) in ... on line ...</span><br></pre></td></tr></table></figure>
+
+<p>退出码 255；但 <code>register_shutdown_function()</code> 仍然执行（<code>shutdown still runs, used=476864</code>）。也就是说，<code>longjmp</code> 只是把控制流从用户栈拉回执行器，shutdown 和请求清理还会继续跑——这正是 PHP2Shell 那类漏洞的前提：<strong>分配失败发生在某个对象只初始化了一半的时刻，清理路径却把它当完整对象消费</strong>。</p>
+<h3 id="5-2-8-5-12-的改法"><a href="#5-2-8-5-12-的改法" class="headerlink" title="5.2 8.5.12 的改法"></a>5.2 8.5.12 的改法</h3><p>8.5.12 不再让 OOM 直接 <code>longjmp</code>：</p>
+<ul>
+<li>分配器提供 fallible 版本，解析器&#x2F;大分配可以返回失败，而不是 bailout。</li>
+<li><code>zend_mm_delayed_verror()</code> 把 OOM 信息塞进 <code>EG(delayed_oom)</code>（state&#x2F;lineno&#x2F;message&#x2F;filename），置 <code>vm_interrupt</code>，等 VM 走到安全点再抛。</li>
+<li>新增 <code>memory_hard_limit_percent</code>：软限继续用 <code>memory_limit</code>，超过一定比例后进入硬限；硬限触发时打印 <code>Hard memory limit of %zu bytes exhausted ...</code> 并 <code>_exit(137)</code>，直接杀 worker，不再带着半截状态接下一单。</li>
+<li>新增 <code>ZEND_HAS_OOM()</code> 等状态检查，请求清理时能知道「当前有 OOM 待处理」。</li>
+</ul>
+<p>设计意图很明确：OOM 是异步的坏消息，不能从任意分配点长跳出去；要么在安全点正常抛，要么让进程死掉。</p>
+<h2 id="6-请求生命周期：为什么要按请求重置"><a href="#6-请求生命周期：为什么要按请求重置" class="headerlink" title="6. 请求生命周期：为什么要按请求重置"></a>6. 请求生命周期：为什么要按请求重置</h2><p><code>zend_mm_init()</code> 建 heap 和主 chunk。请求结束时（<code>main/main.c:2051</code>）：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">shutdown_memory_manager(CG(unclean_shutdown) || !report_memleaks, <span class="number">0</span>);</span><br></pre></td></tr></table></figure>
+
+<p>第二个参数是 <code>full_shutdown</code>，这里是 <strong>0</strong>。full&#x3D;0 的语义：</p>
+<ol>
+<li>释放 huge_list 里的所有映射；</li>
+<li>非主 chunk 摘下，放进 <code>cached_chunks</code>；</li>
+<li>按平均 chunk 数修剪缓存；</li>
+<li><code>memset</code> 只清 chunk 头，主 chunk 重新初始化；</li>
+<li>heap 的 <code>free_slot[]</code>、<code>size</code>、<code>real_size</code> 重置，<code>shadow_key</code> 刷新。</li>
+</ol>
+<p><strong>页里的数据不清零。</strong> 下一请求的解析器、HashTable、字符串会重新填进同一批地址。</p>
+<p>只有进程退出时的模块 shutdown（<code>main/main.c:2532</code>）才传 <code>full_shutdown=1</code>，把缓存的 chunk 和主 chunk 全部 <code>munmap</code>。</p>
+<p>fatal 时 <code>_zend_bailout()</code> 会把 <code>CG(unclean_shutdown)</code> 置 1（<code>Zend/zend.c:1268</code>），但这个标志只影响 <code>silent</code>（要不要打泄漏报告），不改变 <code>full=0</code>，所以堆仍然保留。</p>
+<p>对漏洞利用的意义：</p>
+<ul>
+<li>悬空指针在请求结束后仍然指向已映射的旧页，不会立刻 SIGSEGV；</li>
+<li>下一请求的分配会把同一地址重新占住，形成「跨请求的 free&#x2F;realloc 复用」；</li>
+<li>chunk 2 MiB 对齐、缓存命中，地址可预测；</li>
+<li>这就是 PHP2Shell 里 session upload progress、unserialize 状态能跨请求被重新解释的内存基础。</li>
+</ul>
+<h2 id="7-和-Linux-的对照"><a href="#7-和-Linux-的对照" class="headerlink" title="7. 和 Linux 的对照"></a>7. 和 Linux 的对照</h2><h3 id="7-1-组件映射"><a href="#7-1-组件映射" class="headerlink" title="7.1 组件映射"></a>7.1 组件映射</h3><table>
+<thead>
+<tr>
+<th>ZendMM</th>
+<th>Linux</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2 MiB chunk</td>
+<td>order-9 连续页块 &#x2F; pageblock</td>
+</tr>
+<tr>
+<td>4 KiB page</td>
+<td>页框 + <code>struct page</code></td>
+</tr>
+<tr>
+<td>chunk 头里的 <code>map[]</code> &#x2F; <code>free_map[]</code></td>
+<td><code>struct page</code> 的标志位 + buddy 位图</td>
+</tr>
+<tr>
+<td>30 档 bin</td>
+<td><code>kmalloc</code> 的 size class</td>
+</tr>
+<tr>
+<td>bin 块（多页）</td>
+<td>slab（一个或多个页）</td>
+</tr>
+<tr>
+<td><code>free_slot[bin]</code></td>
+<td>slab freelist &#x2F; per-CPU array cache</td>
+</tr>
+<tr>
+<td><code>SRUN</code> + <code>NRUN</code></td>
+<td><code>struct slab</code> + 复合页</td>
+</tr>
+<tr>
+<td><code>LRUN</code> 连续页</td>
+<td><code>kmalloc_large</code> &#x2F; 直接 <code>alloc_pages</code></td>
+</tr>
+<tr>
+<td>huge <code>mmap</code></td>
+<td><code>vmalloc</code> &#x2F; 大块 <code>mmap</code></td>
+</tr>
+<tr>
+<td>GC 归还空 bin 块&#x2F;空 chunk</td>
+<td><code>discard_slab</code> &#x2F; 归还 buddy</td>
+</tr>
+<tr>
+<td><code>cached_chunks</code>（缓存整块 2 MiB chunk）</td>
+<td>PCP 页缓存 &#x2F; <code>cpu_partial</code>（只能算思路类比，不是同一层）</td>
+</tr>
+<tr>
+<td><code>shadow_key</code> + 指针 XOR</td>
+<td><code>SLAB_FREELIST_HARDENED</code></td>
+</tr>
+<tr>
+<td><code>USE_ZEND_ALLOC=0</code></td>
+<td>没有对应物（换回 libc <code>malloc</code>，供 Valgrind&#x2F;ASan 观察）</td>
+</tr>
+<tr>
+<td><code>memory_limit</code> + bailout</td>
+<td>watermark + OOM killer</td>
+</tr>
+<tr>
+<td>请求结束 full&#x3D;0</td>
+<td>没有对应物（内核不按进程请求重置）</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：<code>cached_chunks</code> 缓存的是<strong>整个 2 MiB chunk</strong>——<code>zend_mm_delete_chunk()</code> 把空 chunk 挂进 <code>heap-&gt;cached_chunks</code>，下次要 chunk 时优先复用；PCP 是 per-CPU 的 order-0 页块缓存，<code>cpu_partial</code> 是 per-CPU 的半满 slab 链表，三者根本不在同一层级，只能说「都按需缓存、都不马上还 OS」，不能画等号。<br><code>USE_ZEND_ALLOC=0</code> 也不等于 KASAN&#x2F;KFENCE：它只是让 <code>emalloc</code> 走 <code>__zend_malloc()</code> → libc <code>malloc</code>，把分配器换掉，好让 Valgrind&#x2F;ASan 看到 PHP 的 <code>malloc</code>&#x2F;<code>free</code>；KASAN&#x2F;KFENCE 是内核&#x2F;编译期插桩的检测手段（<code>CONFIG_KASAN</code>、内核 runtime），既不能由这个环境变量启用，也不检测用户态 PHP 堆——这和第 1 节自己写的「配合 Valgrind&#x2F;ASan」是一致的。</p>
+</blockquote>
+<h3 id="7-2-像的地方"><a href="#7-2-像的地方" class="headerlink" title="7.2 像的地方"></a>7.2 像的地方</h3><ul>
+<li><strong>分层一致</strong>：页分配器在下、对象分配器在上；大对象绕过对象层直接拿页。</li>
+<li><strong>slab 语义一致</strong>：固定档位、整块切槽、空闲链表、LIFO、释放不清零（freelist 随机化不算一致，见 7.3）。</li>
+<li><strong>低开销路径一致</strong>：快路径只弹一个指针，慢路径才碰页元数据。</li>
+<li><strong>加固思路一致</strong>：freelist 指针混淆&#x2F;校验，都是为了防止「写一个空闲对象就拿到任意分配」。</li>
+<li><strong>大对象旁路一致</strong>：超过阈值不再走 slab，直接页级分配。</li>
+<li><strong>碎片策略一致</strong>：内部碎片换速度，不做搬迁&#x2F;压缩。</li>
+</ul>
+<p><code>LRUN</code>&#x2F;<code>NRUN</code> 和 Linux 的复合页（compound page）有点像：都由 head 页描述整块、后续页只是同一块的延伸；但只有 <code>LRUN</code> 的后续页算「同一个对象的组成部分」，<code>NRUN</code> 的后续页是同一个 bin 块（slab）的其余页，不是第 0 个对象的一部分。<code>free_pages</code>&#x2F;<code>free_map</code> 则相当于 buddy 的每阶空闲链表加位图。</p>
+<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：原文说「后续页只是同一对象的组成部分」不成立。<code>SRUN</code> 标 bin 块的首页，<code>NRUN</code> 标同一块的后续页并带页内序号，<code>bin_elements</code> 个对象共享该块、对象按 <code>bin_data_size</code> 在块内切分（可以跨页）——3072 B 的 bin 块是 3 页 4 个对象，page 1&#x2F;2 属于整块，不是第 0 个对象的一部分；复合页的 tail pages 属于同一个复合分配，语义不同。</p>
+</blockquote>
+<h3 id="7-3-不像的地方"><a href="#7-3-不像的地方" class="headerlink" title="7.3 不像的地方"></a>7.3 不像的地方</h3><ul>
+<li><strong>虚拟地址 vs 物理页</strong>：ZendMM 只管理虚拟地址范围，「页被占用」只是位图里的一个 bit；Linux 要处理物理页、NUMA 节点、migratetype、回收和压缩。ZendMM 没有 page reclaim，也没有内存规整。</li>
+<li><strong>不是 buddy</strong>：ZendMM 按需找连续页，不做 2 的幂次拆分合并；它的「空闲页」是位图 + first&#x2F;best-fit + <code>free_tail</code> 提示。所以它的外部碎片形态和 Linux 不一样，但也不会像 buddy 那样强制对齐到阶。</li>
+<li><strong>epoch 是请求</strong>：Linux 的 slab 缓存常驻，靠内存压力和 <code>discard_slab</code> 回收；ZendMM 每个请求结束就重置元数据、缓存 chunk，下一请求从「几乎空」的 heap 开始。这既是性能设计，也是安全债务。</li>
+<li><strong>没有 per-type cache</strong>：Linux 为每种对象建 <code>kmem_cache</code>，还有 per-CPU 缓存和 <code>cpu_partial</code>；ZendMM 只有全局 30 档 bin（ZTS 下每线程一份），同尺寸对象共享一个 freelist，类型混淆更容易跨类型发生。</li>
+<li><strong>失败语义不同</strong>：Linux 在原子上下文里不能睡眠，OOM 时可能直接 panic 或触发 OOM killer；ZendMM 8.5.11 用 <code>longjmp</code> 回执行器（可以继续跑清理），8.5.12 改成安全点抛错&#x2F;硬限 <code>_exit</code>。这是「用户态运行时」和「内核」在错误处理哲学上的差别。</li>
+<li><strong>没有 freelist 随机化</strong>：Linux 的 SLUB 在 <code>CONFIG_SLAB_FREELIST_RANDOM</code>（发行版内核常默认开）下，建 slab 时就把 freelist 顺序打乱；ZendMM 的 bin 顺序、chunk 布局和槽的排列都是确定的，<code>shadow_key</code> 只对 freelist 指针做 XOR 混淆和校验，不随机化布局。KASLR 是另一层的地址随机化。<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：原文 7.2 的「分配时不随机化」和 7.3 的 <code>SLAB_FREELIST_RANDOM</code> 两段结论冲突。实际是：SLUB 在 <code>CONFIG_SLAB_FREELIST_RANDOM</code> 下于 slab 初始化时随机化 freelist 顺序（发行版常默认开），而 ZendMM 完全不随机化——所以「没有随机化」是差别，不是相似点。</p>
+</blockquote>
+</li>
+</ul>
+<h3 id="7-4-更近的亲戚：jemalloc-和-pool"><a href="#7-4-更近的亲戚：jemalloc-和-pool" class="headerlink" title="7.4 更近的亲戚：jemalloc 和 pool"></a>7.4 更近的亲戚：jemalloc 和 pool</h3><ul>
+<li>jemalloc：arena → chunk（2&#x2F;4 MiB）→ run（若干页）→ region（同尺寸槽）。ZendMM 相当于「单 arena、无后台 purge、按请求重置」的简化 jemalloc。</li>
+<li>nginx 的 <code>ngx_pool_t</code>、Apache 的 <code>apr_pool_t</code>：也是请求&#x2F;连接级 arena，整池销毁，不做单对象回收。ZendMM 和它们同一类思路，只是多了 30 档复用和 GC。</li>
+<li>所以「PHP 的 heap」既不是纯 slab，也不是纯 arena，而是两者的混合：<strong>对象层像 slab，生命周期像 pool</strong>。</li>
+</ul>
+<h2 id="8-这对-PHP2Shell-意味着什么"><a href="#8-这对-PHP2Shell-意味着什么" class="headerlink" title="8. 这对 PHP2Shell 意味着什么"></a>8. 这对 PHP2Shell 意味着什么</h2><ol>
+<li><strong>布局可算</strong>：30 档固定、8 B 对齐、无 freelist 随机化。攻击者构造的 <code>$_FILES</code> 数组、HashTable、字符串会落到可预测的 bin；同一请求里先释放再分配，LIFO 让「谁拿到哪块」基本可控。</li>
+<li><strong>跨请求可复用</strong>：请求结束不清页、chunk 缓存；悬空的 <code>PS(id)</code>、<code>BG(unserialize).data</code> 指向的字节还在，下一请求可以重新填成攻击者想要的内容。这是 session upload progress 和 unserialize 两条链的共同内存基础。</li>
+<li><strong>页头就是元数据</strong>：chunk 头的 <code>map[]</code>&#x2F;<code>free_map[]</code> 和 Linux 的 <code>struct page</code> 一样是「数据旁边的控制面」。越界写或 UAF 写一旦碰到 chunk 头，就能改页类型&#x2F;空闲位图；<code>ZEND_MM_HEAP_PROTECTION</code> 只保护 freelist，不保护 <code>map</code>。</li>
+<li><strong>OOM 是可控的时序工具</strong>：<code>memory_limit</code> 的 2 MiB 粒度 + <code>longjmp</code>，可以在「对象已挂进容器、但字段还没初始化完」的瞬间制造失败，让清理路径消费半截状态。8.5.12 的 delayed OOM&#x2F;hard limit 正是为了消掉这个窗口。</li>
+</ol>
+<h2 id="9-源码索引"><a href="#9-源码索引" class="headerlink" title="9. 源码索引"></a>9. 源码索引</h2><p>PHP（8.5.11）：</p>
+<ul>
+<li><code>Zend/zend_alloc.h</code>：常量、<code>emalloc</code> 宏、<code>ZEND_MM_HEAP_PROTECTION</code>。</li>
+<li><code>Zend/zend_alloc_sizes.h</code>：30 档 bin 的 <code>bin_data_size</code>&#x2F;<code>bin_pages</code>&#x2F;<code>bin_elements</code> 表。</li>
+<li><code>Zend/zend_alloc.c</code>：<ul>
+<li><code>zend_mm_safe_error()</code> 约 395 行</li>
+<li><code>zend_mm_alloc_pages()</code> 约 940 行</li>
+<li><code>zend_mm_alloc_small()</code> 约 1394 行</li>
+<li><code>zend_mm_alloc_small_slow()</code> 约 1338 行</li>
+<li><code>zend_mm_free_small()</code> 约 1432 行</li>
+<li><code>zend_mm_alloc_huge()</code> 约 1900 行</li>
+<li><code>zend_mm_gc()</code> 约 2100 行</li>
+<li><code>shutdown_memory_manager()</code> 约 2965 行（只是 <code>zend_mm_shutdown()</code> 的 wrapper；第 6 节讲的 full&#x3D;0 语义在 <code>zend_mm_shutdown()</code>，约 2434 行）</li>
+</ul>
+</li>
+<li><code>main/main.c:2051</code>（请求结束，full&#x3D;0）、<code>main/main.c:2532</code>（模块 shutdown，full&#x3D;1）。</li>
+<li><code>Zend/zend.c:1268</code>：<code>_zend_bailout()</code> 置 <code>CG(unclean_shutdown)</code>。</li>
+<li>8.5.12：<code>Zend/zend_alloc.c</code> 的 <code>zend_mm_delayed_verror()</code>、<code>zend_mm_hard_limit_error()</code>，<code>Zend/zend_globals.h</code> 的 <code>EG(delayed_oom)</code>。</li>
+</ul>
+<p>Linux：</p>
+<ul>
+<li><code>mm/slub.c</code>：<code>___slab_alloc()</code>、<code>__slab_free()</code>、<code>discard_slab()</code>。</li>
+<li><code>mm/slab.h</code>：<code>struct slab</code>、<code>slab_folio()</code>。</li>
+<li><code>mm/slab_common.c</code>：<code>kmem_cache_create()</code>、<code>kmalloc_caches</code>。</li>
+<li><code>mm/page_alloc.c</code>：<code>__alloc_pages()</code>、<code>free_pages()</code>、<code>__rmqueue()</code>。</li>
+<li><code>include/linux/mm_types.h</code>：<code>struct page</code>（<code>flags</code>、<code>_refcount</code>、<code>freelist</code>、<code>slab_cache</code>、<code>compound_head</code>）。</li>
+<li><code>include/linux/slab.h</code>：<code>kmalloc_large()</code>、<code>KMALLOC_MAX_CACHE_SIZE</code>。</li>
+<li><code>include/linux/mmzone.h</code>：<code>MAX_ORDER</code>。</li>
+<li><code>mm/vmalloc.c</code>：大块虚拟连续分配。</li>
+<li><code>Documentation/mm/</code>：slab、page allocator 的官方说明。</li>
+</ul>
+<p>自己看的时候：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">php -r <span class="string">&#x27;var_dump(memory_get_usage(), memory_get_usage(true));&#x27;</span></span><br><span class="line">USE_ZEND_ALLOC=0 valgrind php test.php     <span class="comment"># 绕过 ZendMM 看 UAF</span></span><br><span class="line">gdb -p $(pgrep -n php-fpm)                 <span class="comment"># p *AG(mm_heap) / b zend_mm_alloc_small</span></span><br></pre></td></tr></table></figure>
+
+<h2 id="10-参考资料"><a href="#10-参考资料" class="headerlink" title="10. 参考资料"></a>10. 参考资料</h2><ul>
+<li>PHP 8.5.12 发布说明：<a target="_blank" rel="noopener" href="https://www.php.net/releases/8.5.12.php">https://www.php.net/releases/8.5.12.php</a></li>
+<li>GHSA-w8hw-w9fx-j79w（OOM 状态破坏）：<a target="_blank" rel="noopener" href="https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w">https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w</a></li>
+<li>GHSA-6wmf-4rv5-p3rp（跨请求 stale 全局态）：<a target="_blank" rel="noopener" href="https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp">https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp</a></li>
+<li>修复 commit <code>31c0ea7d7f</code>：<a target="_blank" rel="noopener" href="https://github.com/php/php-src/commit/31c0ea7d7f">https://github.com/php/php-src/commit/31c0ea7d7f</a></li>
+<li>PHP 内存函数文档：<a target="_blank" rel="noopener" href="https://www.php.net/manual/en/book.memtrack.php">https://www.php.net/manual/en/book.memtrack.php</a></li>
+<li>Linux 源码：<a target="_blank" rel="noopener" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/mm/slub.c">https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/mm/slub.c</a></li>
+</ul>
+<hr>
+<p>一句话收尾：ZendMM 像 Linux slab，但它是为「一个请求」设计的；性能上的甜点，正是安全上的债务。</p>
+
+  </div>
+</article>
+
+
+    <div class="blog-post-comments">
+        <div id="utterances_thread">
+            <noscript>Please enable JavaScript to view the comments.</noscript>
+        </div>
+    </div>
+
+
+        
+          <div id="footer-post-container">
+  <div id="footer-post">
+
+    <div id="nav-footer" style="display: none">
+      <ul>
+        
+          <li><a href="/">Home</a></li>
+        
+          <li><a href="/about/">About</a></li>
+        
+          <li><a href="/archives/">Writing</a></li>
+        
+          <li><a target="_blank" rel="noopener" href="https://github.com/NazrinDuck">Projects</a></li>
+        
+          <li><a href="/tags">tags</a></li>
+        
+      </ul>
+    </div>
+
+    
+    
+      <div id="toc-footer" style="display: none">
+        <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-ZendMM-%E7%9A%84%E4%B8%89%E4%B8%AA%E5%B1%82%E6%AC%A1"><span class="toc-number">1.</span> <span class="toc-text">1. ZendMM 的三个层次</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-chunk-%E4%B8%8E-page"><span class="toc-number">2.</span> <span class="toc-text">2. chunk 与 page</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E4%B8%89%E6%9D%A1%E5%88%86%E9%85%8D%E8%B7%AF%E5%BE%84"><span class="toc-number">3.</span> <span class="toc-text">3. 三条分配路径</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-small%EF%BC%9A30-%E6%A1%A3-bin"><span class="toc-number">3.1.</span> <span class="toc-text">3.1 small：30 档 bin</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-small-%E7%9A%84%E5%8A%A0%E5%9B%BA"><span class="toc-number">3.2.</span> <span class="toc-text">3.2 small 的加固</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-large%EF%BC%9A%E9%A1%B5%E7%BA%A7-best-fit"><span class="toc-number">3.3.</span> <span class="toc-text">3.3 large：页级 best-fit</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-huge%EF%BC%9A%E7%9B%B4%E6%8E%A5-mmap"><span class="toc-number">3.4.</span> <span class="toc-text">3.4 huge：直接 mmap</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E4%B8%A4%E5%A5%97%E8%AE%B0%E8%B4%A6%EF%BC%9Aused-%E4%B8%8E-real"><span class="toc-number">4.</span> <span class="toc-text">4. 两套记账：used 与 real</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-memory-limit-%E4%B8%8E-OOM"><span class="toc-number">5.</span> <span class="toc-text">5. memory_limit 与 OOM</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E6%A3%80%E6%9F%A5%E7%82%B9"><span class="toc-number">5.1.</span> <span class="toc-text">5.1 检查点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-8-5-12-%E7%9A%84%E6%94%B9%E6%B3%95"><span class="toc-number">5.2.</span> <span class="toc-text">5.2 8.5.12 的改法</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E8%AF%B7%E6%B1%82%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E6%8C%89%E8%AF%B7%E6%B1%82%E9%87%8D%E7%BD%AE"><span class="toc-number">6.</span> <span class="toc-text">6. 请求生命周期：为什么要按请求重置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%92%8C-Linux-%E7%9A%84%E5%AF%B9%E7%85%A7"><span class="toc-number">7.</span> <span class="toc-text">7. 和 Linux 的对照</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E7%BB%84%E4%BB%B6%E6%98%A0%E5%B0%84"><span class="toc-number">7.1.</span> <span class="toc-text">7.1 组件映射</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-%E5%83%8F%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-number">7.2.</span> <span class="toc-text">7.2 像的地方</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-3-%E4%B8%8D%E5%83%8F%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-number">7.3.</span> <span class="toc-text">7.3 不像的地方</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-4-%E6%9B%B4%E8%BF%91%E7%9A%84%E4%BA%B2%E6%88%9A%EF%BC%9Ajemalloc-%E5%92%8C-pool"><span class="toc-number">7.4.</span> <span class="toc-text">7.4 更近的亲戚：jemalloc 和 pool</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E8%BF%99%E5%AF%B9-PHP2Shell-%E6%84%8F%E5%91%B3%E7%9D%80%E4%BB%80%E4%B9%88"><span class="toc-number">8.</span> <span class="toc-text">8. 这对 PHP2Shell 意味着什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E6%BA%90%E7%A0%81%E7%B4%A2%E5%BC%95"><span class="toc-number">9.</span> <span class="toc-text">9. 源码索引</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-number">10.</span> <span class="toc-text">10. 参考资料</span></a></li></ol>
+      </div>
+    
+
+    <div id="share-footer" style="display: none">
+      <ul>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.facebook.com/sharer.php?u=http://example.com/2026/10/21/zendmm-vs-linux/"><i class="fab fa-facebook fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://twitter.com/share?url=http://example.com/2026/10/21/zendmm-vs-linux/&text=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.linkedin.com/shareArticle?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-linkedin fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://pinterest.com/pin/create/bookmarklet/?url=http://example.com/2026/10/21/zendmm-vs-linux/&is_video=false&description=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-pinterest fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" href="mailto:?subject=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照&body=Check out this article: http://example.com/2026/10/21/zendmm-vs-linux/"><i class="fa-solid fa-envelope fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://getpocket.com/save?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-get-pocket fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://reddit.com/submit?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-reddit fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.stumbleupon.com/submit?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-stumbleupon fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://digg.com/submit?url=http://example.com/2026/10/21/zendmm-vs-linux/&title=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-digg fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="http://www.tumblr.com/share/link?url=http://example.com/2026/10/21/zendmm-vs-linux/&name=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照&description="><i class="fab fa-tumblr fa-lg" aria-hidden="true"></i></a></li>
+  <li><a class="icon" target="_blank" rel="noopener" href="https://news.ycombinator.com/submitlink?u=http://example.com/2026/10/21/zendmm-vs-linux/&t=PHP 的堆是怎么工作的：ZendMM 与 Linux slab/buddy 对照"><i class="fab fa-hacker-news fa-lg" aria-hidden="true"></i></a></li>
+</ul>
+
+    </div>
+
+    <div id="actions-footer">
+        <a id="menu" class="icon" href="#" onclick="$('#nav-footer').toggle();return false;"><i class="fa-solid fa-bars fa-lg" aria-hidden="true"></i> Menu</a>
+        
+          <a id="toc" class="icon" href="#" onclick="$('#toc-footer').toggle();return false;"><i class="fa-solid fa-list fa-lg" aria-hidden="true"></i> TOC</a>
+        
+        <a id="share" class="icon" href="#" onclick="$('#share-footer').toggle();return false;"><i class="fa-solid fa-share-alt fa-lg" aria-hidden="true"></i> Share</a>
+        <a id="top" style="display:none" class="icon" href="#" onclick="$('html, body').animate({ scrollTop: 0 }, 'fast');"><i class="fa-solid fa-chevron-up fa-lg" aria-hidden="true"></i> Top</a>
+    </div>
+
+  </div>
+</div>
+
+        
+        <footer id="footer">
+  <div class="footer-left">
+    Copyright &copy;
+    
+    
+    2016-2026
+    NázrinKacsa
+  </div>
+  <div class="footer-right">
+    <nav>
+      <ul>
+        <!--
+       --><li><a href="/">Home</a></li><!--
+     --><!--
+       --><li><a href="/about/">About</a></li><!--
+     --><!--
+       --><li><a href="/archives/">Writing</a></li><!--
+     --><!--
+       --><li><a target="_blank" rel="noopener" href="https://github.com/NazrinDuck">Projects</a></li><!--
+     --><!--
+       --><li><a href="/tags">tags</a></li><!--
+     -->
+      </ul>
+      <ul>
+      
+        <!-- 不蒜子统计 -->
+        <span id="busuanzi_container_site_pv">
+          本站总访问量<span id="busuanzi_value_site_pv"></span>次
+        </span>
+        <span class="post-meta-divider">|</span>
+        <span id="busuanzi_container_site_uv" style='display:none'>
+          访客数<span id="busuanzi_value_site_uv"></span>人
+        </span>
+        <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+      
+    </ul>
+    </nav>
+  </div>
+</footer>
+
+    </div>
+    <!-- styles -->
+
+
+
+  <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'"/>
+
+
+    <!-- jquery -->
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js" crossorigin="anonymous"></script>
+
+
+
+
+<!-- clipboard -->
+
+  
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.7/clipboard.min.js" crossorigin="anonymous"></script>
+  
+  <script type="text/javascript">
+  $(function() {
+    // copy-btn HTML
+    var btn = "<span class=\"btn-copy tooltipped tooltipped-sw\" aria-label=\"Copy to clipboard!\">";
+    btn += '<i class="fa-regular fa-clone"></i>';
+    btn += '</span>';
+    // mount it!
+    $(".highlight table").before(btn);
+    var clip = new ClipboardJS('.btn-copy', {
+      text: function(trigger) {
+        return Array.from(trigger.nextElementSibling.querySelectorAll('.code')).reduce((str,it)=>str+it.innerText+'\n','')
+      }
+    });
+    clip.on('success', function(e) {
+      e.trigger.setAttribute('aria-label', "Copied!");
+      e.clearSelection();
+    })
+  })
+  </script>
+
+
+<script src="/js/main.js"></script>
+
+<!-- search -->
+
+<!-- Baidu Analytics -->
+
+  <script type="text/javascript">
+        var _hmt = _hmt || [];
+        (function() {
+          var hm = document.createElement("script");
+          hm.src = "https://hm.baidu.com/hm.js?2e6da3c375c8a87f5b664cea6d4cb29c";
+          var s = document.getElementsByTagName("script")[0];
+          s.parentNode.insertBefore(hm, s);
+        })();
+        </script>
+
+<!-- Cloudflare Analytics -->
+
+<!-- Disqus Comments -->
+
+<!-- utterances Comments -->
+
+    <script type="text/javascript">
+      var utterances_repo = 'NazrinDuck/NazrinDuck.github.io';
+      var utterances_issue_term = 'pathname';
+      var utterances_label = 'Comment';
+      var utterances_theme = 'github-dark';
+
+      (function(){
+          var script = document.createElement('script');
+
+          script.src = 'https://utteranc.es/client.js';
+          script.setAttribute('repo', utterances_repo);
+          script.setAttribute('issue-term', 'pathname');
+          script.setAttribute('label', utterances_label);
+          script.setAttribute('theme', utterances_theme);
+          script.setAttribute('crossorigin', 'anonymous');
+          script.async = true;
+          (document.getElementById('utterances_thread')).appendChild(script);
+      }());
+  </script>
+
+</body>
+</html>

@@ -6,16 +6,16 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="HandheldFriendly" content="True">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
-    <meta name="description" content="会议总结[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨背景DARPA, AIxCC挑战赛取得里程碑式突破，展现自主发现0day漏洞的能力 XBOW 自主渗透产品登上HackerOne排行榜第一名 但是主流智能体框架还不能完成长时间持续运行、逻辑复杂的渗透测试任务 三大结构性缺陷:大语言模型在渗透测试中面临的问题渗透测试是长时程、长依赖任务,后续突破往往依赖于早期微不足道的信息">
+    <meta name="description" content="会议总结[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨背景DARPA, AIxCC 挑战赛取得里程碑式突破，展现自主发现 0day 漏洞的能力。 XBOW 自主渗透产品登上 HackerOne 排行榜第一名。 但是主流智能体框架还不能完成长时间持续运行、逻辑复杂的渗透测试任务。 三大结构性缺陷：大语言模型在渗透测试中面临的问题渗透测试是长时程、长依赖任务，后续突破往往依赖于早">
 <meta property="og:type" content="article">
 <meta property="og:title" content="第三届网络安全青训营总结">
 <meta property="og:url" content="http://example.com/2026/01/29/2026qxy/index.html">
 <meta property="og:site_name" content="Blog de Назриндак">
-<meta property="og:description" content="会议总结[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨背景DARPA, AIxCC挑战赛取得里程碑式突破，展现自主发现0day漏洞的能力 XBOW 自主渗透产品登上HackerOne排行榜第一名 但是主流智能体框架还不能完成长时间持续运行、逻辑复杂的渗透测试任务 三大结构性缺陷:大语言模型在渗透测试中面临的问题渗透测试是长时程、长依赖任务,后续突破往往依赖于早期微不足道的信息">
+<meta property="og:description" content="会议总结[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨背景DARPA, AIxCC 挑战赛取得里程碑式突破，展现自主发现 0day 漏洞的能力。 XBOW 自主渗透产品登上 HackerOne 排行榜第一名。 但是主流智能体框架还不能完成长时间持续运行、逻辑复杂的渗透测试任务。 三大结构性缺陷：大语言模型在渗透测试中面临的问题渗透测试是长时程、长依赖任务，后续突破往往依赖于早">
 <meta property="og:locale">
 <meta property="og:image" content="http://example.com/images/2026qxy/ak.png">
 <meta property="article:published_time" content="2026-01-29T12:29:17.000Z">
-<meta property="article:modified_time" content="2026-01-30T08:10:33.177Z">
+<meta property="article:modified_time" content="2026-11-26T19:02:47.037Z">
 <meta property="article:author" content="NázrinKacsa">
 <meta property="article:tag" content="CTF">
 <meta property="article:tag" content="Cyber Security">
@@ -95,6 +95,8 @@
     <span id="actions">
       <ul>
         
+        <li><a class="icon" aria-label="Previous post" href="/2026/10/21/zendmm-vs-linux/"><i class="fa-solid fa-chevron-left" aria-hidden="true" onmouseover="$('#i-prev').toggle();" onmouseout="$('#i-prev').toggle();"></i></a></li>
+        
         
         <li><a class="icon" aria-label="Next post" href="/2025/10/30/cve-2022-0847/"><i class="fa-solid fa-chevron-right" aria-hidden="true" onmouseover="$('#i-next').toggle();" onmouseout="$('#i-next').toggle();"></i></a></li>
         
@@ -126,7 +128,7 @@
     
     
       <div id="toc">
-        <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BC%9A%E8%AE%AE%E6%80%BB%E7%BB%93"><span class="toc-number">1.</span> <span class="toc-text">会议总结</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#PKU-%E6%99%BA%E8%83%BD%E5%8C%96%E6%BC%8F%E6%B4%9E%E6%8C%96%E6%8E%98%E4%B8%8E%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95-%E6%99%BA%E8%83%BD%E5%8C%96%E7%BD%91%E7%BB%9C%E5%AF%B9%E6%8A%97%E9%97%AE%E9%A2%98%E6%8E%A2%E8%AE%A8"><span class="toc-number">1.1.</span> <span class="toc-text">[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%83%8C%E6%99%AF"><span class="toc-number">1.1.1.</span> <span class="toc-text">背景</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E5%A4%A7%E7%BB%93%E6%9E%84%E6%80%A7%E7%BC%BA%E9%99%B7-%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B%E5%9C%A8%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95%E4%B8%AD%E9%9D%A2%E4%B8%B4%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">1.1.2.</span> <span class="toc-text">三大结构性缺陷:大语言模型在渗透测试中面临的问题</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%9A%BE%E7%82%B9%E4%B8%8E%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88"><span class="toc-number">1.1.3.</span> <span class="toc-text">难点与解决方案</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A5%87%E5%AE%89%E4%BF%A1-%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8"><span class="toc-number">1.2.</span> <span class="toc-text">[奇安信] 供应链安全</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%86%E9%92%A5%E6%B3%84%E6%BC%8F%E6%A3%80%E6%B5%8B%E4%B8%8E%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E8%AF%84%E4%BC%B0"><span class="toc-number">1.2.1.</span> <span class="toc-text">密钥泄漏检测与大规模测量评估</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%BC%80%E6%BA%90%E7%94%9F%E6%80%81%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8%E9%A3%8E%E9%99%A9%E5%88%86%E6%9E%90"><span class="toc-number">1.2.2.</span> <span class="toc-text">开源生态供应链安全风险分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Docker%E7%94%9F%E6%80%81%E5%AE%89%E5%85%A8%E6%80%A7%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E5%88%86%E6%9E%90"><span class="toc-number">1.2.3.</span> <span class="toc-text">Docker生态安全性大规模测量分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%B7%B2%E7%9F%A5%E8%BD%AF%E4%BB%B6%E6%BC%8F%E6%B4%9E%E7%9A%84%E5%BD%B1%E5%93%8D%E8%8C%83%E5%9B%B4%E5%88%86%E6%9E%90"><span class="toc-number">1.2.4.</span> <span class="toc-text">已知软件漏洞的影响范围分析</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Misc"><span class="toc-number">1.3.</span> <span class="toc-text">Misc</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#r3kapig"><span class="toc-number">1.3.1.</span> <span class="toc-text">r3kapig</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Redbud"><span class="toc-number">1.3.2.</span> <span class="toc-text">Redbud</span></a><ol class="toc-child"><li class="toc-item toc-level-5"><a class="toc-link" href="#CTF-Web%E5%8E%86%E5%B9%B4%E9%A2%98%E5%9E%8B%E6%BC%94%E5%8F%98"><span class="toc-number">1.3.2.1.</span> <span class="toc-text">CTF Web历年题型演变</span></a></li><li class="toc-item toc-level-5"><a class="toc-link" href="#%E4%BB%8E%E7%AB%9E%E8%B5%9B%E5%88%B0%E7%A7%91%E7%A0%94"><span class="toc-number">1.3.2.2.</span> <span class="toc-text">从竞赛到科研</span></a></li></ol></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BA%E8%80%83%E6%A0%B8%E8%B5%9B"><span class="toc-number">2.</span> <span class="toc-text">个人考核赛</span></a></li></ol>
+        <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BC%9A%E8%AE%AE%E6%80%BB%E7%BB%93"><span class="toc-number">1.</span> <span class="toc-text">会议总结</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#PKU-%E6%99%BA%E8%83%BD%E5%8C%96%E6%BC%8F%E6%B4%9E%E6%8C%96%E6%8E%98%E4%B8%8E%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95-%E6%99%BA%E8%83%BD%E5%8C%96%E7%BD%91%E7%BB%9C%E5%AF%B9%E6%8A%97%E9%97%AE%E9%A2%98%E6%8E%A2%E8%AE%A8"><span class="toc-number">1.1.</span> <span class="toc-text">[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%83%8C%E6%99%AF"><span class="toc-number">1.1.1.</span> <span class="toc-text">背景</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E5%A4%A7%E7%BB%93%E6%9E%84%E6%80%A7%E7%BC%BA%E9%99%B7%EF%BC%9A%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B%E5%9C%A8%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95%E4%B8%AD%E9%9D%A2%E4%B8%B4%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">1.1.2.</span> <span class="toc-text">三大结构性缺陷：大语言模型在渗透测试中面临的问题</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%9A%BE%E7%82%B9%E4%B8%8E%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88"><span class="toc-number">1.1.3.</span> <span class="toc-text">难点与解决方案</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A5%87%E5%AE%89%E4%BF%A1-%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8"><span class="toc-number">1.2.</span> <span class="toc-text">[奇安信] 供应链安全</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%86%E9%92%A5%E6%B3%84%E6%BC%8F%E6%A3%80%E6%B5%8B%E4%B8%8E%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E8%AF%84%E4%BC%B0"><span class="toc-number">1.2.1.</span> <span class="toc-text">密钥泄漏检测与大规模测量评估</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%BC%80%E6%BA%90%E7%94%9F%E6%80%81%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8%E9%A3%8E%E9%99%A9%E5%88%86%E6%9E%90"><span class="toc-number">1.2.2.</span> <span class="toc-text">开源生态供应链安全风险分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Docker-%E7%94%9F%E6%80%81%E5%AE%89%E5%85%A8%E6%80%A7%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E5%88%86%E6%9E%90"><span class="toc-number">1.2.3.</span> <span class="toc-text">Docker 生态安全性大规模测量分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%B7%B2%E7%9F%A5%E8%BD%AF%E4%BB%B6%E6%BC%8F%E6%B4%9E%E7%9A%84%E5%BD%B1%E5%93%8D%E8%8C%83%E5%9B%B4%E5%88%86%E6%9E%90"><span class="toc-number">1.2.4.</span> <span class="toc-text">已知软件漏洞的影响范围分析</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Misc"><span class="toc-number">1.3.</span> <span class="toc-text">Misc</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#r3kapig"><span class="toc-number">1.3.1.</span> <span class="toc-text">r3kapig</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Redbud"><span class="toc-number">1.3.2.</span> <span class="toc-text">Redbud</span></a><ol class="toc-child"><li class="toc-item toc-level-5"><a class="toc-link" href="#CTF-Web-%E5%8E%86%E5%B9%B4%E9%A2%98%E5%9E%8B%E6%BC%94%E5%8F%98"><span class="toc-number">1.3.2.1.</span> <span class="toc-text">CTF Web 历年题型演变</span></a></li><li class="toc-item toc-level-5"><a class="toc-link" href="#%E4%BB%8E%E7%AB%9E%E8%B5%9B%E5%88%B0%E7%A7%91%E7%A0%94"><span class="toc-number">1.3.2.2.</span> <span class="toc-text">从竞赛到科研</span></a></li></ol></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BA%E8%80%83%E6%A0%B8%E8%B5%9B"><span class="toc-number">2.</span> <span class="toc-text">个人考核赛</span></a></li></ol>
       </div>
     
   </span>
@@ -174,72 +176,78 @@
   
 
   <div class="content e-content" itemprop="articleBody">
-    <h2 id="会议总结"><a href="#会议总结" class="headerlink" title="会议总结"></a>会议总结</h2><h3 id="PKU-智能化漏洞挖掘与渗透测试-智能化网络对抗问题探讨"><a href="#PKU-智能化漏洞挖掘与渗透测试-智能化网络对抗问题探讨" class="headerlink" title="[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨"></a>[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨</h3><h4 id="背景"><a href="#背景" class="headerlink" title="背景"></a>背景</h4><p>DARPA, AIxCC挑战赛取得里程碑式突破，展现自主发现0day漏洞的能力</p>
-<p>XBOW 自主渗透产品登上HackerOne排行榜第一名</p>
-<p>但是主流智能体框架还不能完成长时间持续运行、逻辑复杂的渗透测试任务</p>
-<h4 id="三大结构性缺陷-大语言模型在渗透测试中面临的问题"><a href="#三大结构性缺陷-大语言模型在渗透测试中面临的问题" class="headerlink" title="三大结构性缺陷:大语言模型在渗透测试中面临的问题"></a>三大结构性缺陷:大语言模型在渗透测试中面临的问题</h4><p>渗透测试是长时程、长依赖任务,后续突破往往依赖于早期微不足道的信息点。而现有LLM存在三大结构性缺陷;</p>
+    <h2 id="会议总结"><a href="#会议总结" class="headerlink" title="会议总结"></a>会议总结</h2><h3 id="PKU-智能化漏洞挖掘与渗透测试-智能化网络对抗问题探讨"><a href="#PKU-智能化漏洞挖掘与渗透测试-智能化网络对抗问题探讨" class="headerlink" title="[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨"></a>[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨</h3><h4 id="背景"><a href="#背景" class="headerlink" title="背景"></a>背景</h4><p>DARPA, AIxCC 挑战赛取得里程碑式突破，展现自主发现 0day 漏洞的能力。</p>
+<p>XBOW 自主渗透产品登上 HackerOne 排行榜第一名。</p>
+<p>但是主流智能体框架还不能完成长时间持续运行、逻辑复杂的渗透测试任务。</p>
+<h4 id="三大结构性缺陷：大语言模型在渗透测试中面临的问题"><a href="#三大结构性缺陷：大语言模型在渗透测试中面临的问题" class="headerlink" title="三大结构性缺陷：大语言模型在渗透测试中面临的问题"></a>三大结构性缺陷：大语言模型在渗透测试中面临的问题</h4><p>渗透测试是长时程、长依赖任务，后续突破往往依赖于早期微不足道的信息点。而现有 LLM 存在三大结构性缺陷；</p>
 <ul>
-<li>记忆衰退(Memory Decay)<br>上下文窗口不足,会“忘记”或忽略信息流中间的关键细节。<br>无法持续追踪长周期渗透战略</li>
-<li>规划短视(Planning Myopia)<br>倾向于局部最优规划,而非实现长期、复杂的战略目标。<br>追求局部最优,忽视长期战略目标</li>
-<li>幻觉虚构(Hallucination)<br>生成与事实不符、无中生有或无法验证的信息,污染决策基础。<br>生成无效或有害的操作指令</li>
+<li>记忆衰退（Memory Decay）<br>上下文窗口不足，会“忘记”或忽略信息流中间的关键细节。<br>无法持续追踪长周期渗透战略。</li>
+<li>规划短视（Planning Myopia）<br>倾向于局部最优规划，而非实现长期、复杂的战略目标。<br>追求局部最优，忽视长期战略目标。</li>
+<li>幻觉虚构（Hallucination）<br>生成与事实不符、无中生有或无法验证的信息，污染决策基础。<br>生成无效或有害的操作指令。</li>
 </ul>
-<h4 id="难点与解决方案"><a href="#难点与解决方案" class="headerlink" title="难点与解决方案"></a>难点与解决方案</h4><p>漏洞信息缺少，自然语言描述，半结构化:</p>
+<h4 id="难点与解决方案"><a href="#难点与解决方案" class="headerlink" title="难点与解决方案"></a>难点与解决方案</h4><p>漏洞信息缺少，自然语言描述，半结构化：</p>
 <ul>
 <li>环境感知 漏洞组合链发现与分析</li>
 <li>任务推理：思考与规划</li>
-<li>工具学习：封装明确输入输出的原子服务并提供MCP接口，智能体根据需求进行任务编排</li>
+<li>工具学习：封装明确输入输出的原子服务并提供 MCP 接口，智能体根据需求进行任务编排。</li>
 </ul>
 <p>智能渗透测试框架：SecLine &#x3D;&gt; SecFlow</p>
 <h3 id="奇安信-供应链安全"><a href="#奇安信-供应链安全" class="headerlink" title="[奇安信] 供应链安全"></a>[奇安信] 供应链安全</h3><h4 id="密钥泄漏检测与大规模测量评估"><a href="#密钥泄漏检测与大规模测量评估" class="headerlink" title="密钥泄漏检测与大规模测量评估"></a>密钥泄漏检测与大规模测量评估</h4><p>源代码、配置和日志文件等文本中的密钥泄漏问题和风险</p>
 <ul>
-<li>在主流开源生态上发现了大量泄漏密钥的项目：Github(24.78%)、PyPI(7.47%)、WeChat(30.08%)</li>
-<li>其中<strong>36.5%<strong>的泄漏密钥仍然</strong>有效</strong>，<strong>23.7%<strong>与</strong>测试环境</strong>中的密钥相同</li>
+<li>在主流开源生态上发现了大量泄漏密钥的项目：Github（24.78%）、PyPI（7.47%）、WeChat（30.08%）</li>
+<li>其中<strong>36.5%<strong>的泄漏密钥仍然</strong>有效</strong>，<strong>23.7%<strong>与</strong>测试环境</strong>中的密钥相同。</li>
 </ul>
 <h4 id="开源生态供应链安全风险分析"><a href="#开源生态供应链安全风险分析" class="headerlink" title="开源生态供应链安全风险分析"></a>开源生态供应链安全风险分析</h4><p>开源软件包管理分发环节的问题、风险及攻击</p>
 <ul>
-<li>在当前的软件包生态中发现了<strong>资源重用、资源差异、资源混淆</strong>三大类典型问题，并在此基础上识别出<strong>12</strong>个潜在攻击向量，其中<strong>6</strong>个为首次发现的攻击向量</li>
+<li>在当前的软件包生态中发现了<strong>资源重用、资源差异、资源混淆</strong>三大类典型问题，并在此基础上识别出<strong>12</strong>个潜在攻击向量，其中<strong>6</strong>个为首次发现的攻击向量。</li>
 </ul>
-<h4 id="Docker生态安全性大规模测量分析"><a href="#Docker生态安全性大规模测量分析" class="headerlink" title="Docker生态安全性大规模测量分析"></a>Docker生态安全性大规模测量分析</h4><p>Docker Hub生态中镜像安全性问题和风险</p>
+<h4 id="Docker-生态安全性大规模测量分析"><a href="#Docker-生态安全性大规模测量分析" class="headerlink" title="Docker 生态安全性大规模测量分析"></a>Docker 生态安全性大规模测量分析</h4><p>Docker Hub 生态中镜像安全性问题和风险</p>
 <ul>
-<li>采集了1200万个镜像仓库数据，识别分析了33,952个关键镜像</li>
-<li>发现了<strong>93.7%<strong>镜像包含</strong>已知漏洞</strong>，4,437个镜像泄漏了密钥，50个镜像存在应用配置错误，24个恶意镜像</li>
+<li>采集了 1200 万个镜像仓库数据，识别分析了 33,952 个关键镜像。</li>
+<li>发现了<strong>93.7%<strong>镜像包含</strong>已知漏洞</strong>，4,437 个镜像泄漏了密钥，50 个镜像存在应用配置错误，24 个恶意镜像。</li>
 </ul>
-<h4 id="已知软件漏洞的影响范围分析"><a href="#已知软件漏洞的影响范围分析" class="headerlink" title="已知软件漏洞的影响范围分析"></a>已知软件漏洞的影响范围分析</h4><p>npm开源生态上的已知软件漏洞影响范围分析</p>
+<h4 id="已知软件漏洞的影响范围分析"><a href="#已知软件漏洞的影响范围分析" class="headerlink" title="已知软件漏洞的影响范围分析"></a>已知软件漏洞的影响范围分析</h4><p>npm 开源生态上的已知软件漏洞影响范围分析</p>
 <ul>
-<li><p>发现现有基于SBOM&#x2F;包依赖关系的漏洞影响范围分析方法存在大量误报，提出了基于函数调用关系的细粒度漏洞影响范围分析方法<strong>VulTracer</strong></p>
+<li><p>发现现有基于 SBOM&#x2F;包依赖关系的漏洞影响范围分析方法存在大量误报，提出了基于函数调用关系的细粒度漏洞影响范围分析方法<strong>VulTracer</strong>。</p>
 </li>
-<li><p>在npm生态上（3400万个包版本）的大规模分析表明，平均而言，现有工具的结果中**68.28%**为误报</p>
+<li><p>在 npm 生态上（3400 万个包版本）的大规模分析表明，平均而言，现有工具的结果中**68.28%**为误报。</p>
 </li>
 </ul>
-<h3 id="Misc"><a href="#Misc" class="headerlink" title="Misc"></a>Misc</h3><h4 id="r3kapig"><a href="#r3kapig" class="headerlink" title="r3kapig"></a>r3kapig</h4><p>通过<a target="_blank" rel="noopener" href="https://discord.com/">Discord</a>交流，每个题目单开一个频道交流；找CTFTime上 weight评分&gt;50&#x2F;知名队伍的比赛参加</p>
+<h3 id="Misc"><a href="#Misc" class="headerlink" title="Misc"></a>Misc</h3><h4 id="r3kapig"><a href="#r3kapig" class="headerlink" title="r3kapig"></a>r3kapig</h4><p>通过<a target="_blank" rel="noopener" href="https://discord.com/">Discord</a>交流，每个题目单开一个频道交流；找 CTFTime 上 weight 评分&gt;50&#x2F;知名队伍的比赛参加。</p>
 <h4 id="Redbud"><a href="#Redbud" class="headerlink" title="Redbud"></a>Redbud</h4><p>竞赛体悟</p>
-<h5 id="CTF-Web历年题型演变"><a href="#CTF-Web历年题型演变" class="headerlink" title="CTF Web历年题型演变"></a>CTF Web历年题型演变</h5><ul>
-<li>16 - 19年：PHP为主，弱类型，SQL注入，LFI&#x2F;RFI，XSS与CSRF</li>
-<li>19 - 23年：新型语言，NodeJS&#x2F;Python&#x2F;Java，各种反序列化</li>
+<h5 id="CTF-Web-历年题型演变"><a href="#CTF-Web-历年题型演变" class="headerlink" title="CTF Web 历年题型演变"></a>CTF Web 历年题型演变</h5><ul>
+<li>16 - 19 年：PHP 为主，弱类型，SQL 注入，LFI&#x2F;RFI，XSS 与 CSRF</li>
+<li>19 - 23 年：新型语言，NodeJS&#x2F;Python&#x2F;Java，各种反序列化</li>
 <li>23 - 至今：更真实的场景，更复杂的绕过，更底层的求索；浏览器特性&#x2F;框架特性&#x2F;协议特性</li>
 </ul>
-<h5 id="从竞赛到科研"><a href="#从竞赛到科研" class="headerlink" title="从竞赛到科研"></a>从竞赛到科研</h5><p>协议层Web应用防火墙通用绕过漏洞发现：2024 IEEE S&amp;P</p>
+<h5 id="从竞赛到科研"><a href="#从竞赛到科研" class="headerlink" title="从竞赛到科研"></a>从竞赛到科研</h5><p>协议层 Web 应用防火墙通用绕过漏洞发现：2024 IEEE S&amp;P</p>
 <ul>
-<li>针对HTTP协议设计了一套自动化测试框架，在主流商业WAF服务中发现大量HTTP协议层绕过漏洞</li>
-<li>攻击者可以利用这些漏洞突破WAF防护，实施SQL注入，log4jshell，命令注入，文件上传等攻击</li>
+<li>针对 HTTP 协议设计了一套自动化测试框架，在主流商业 WAF 服务中发现大量 HTTP 协议层绕过漏洞。</li>
+<li>攻击者可以利用这些漏洞突破 WAF 防护，实施 SQL 注入，Log4Shell，命令注入，文件上传等攻击。</li>
 </ul>
-<p>HTTP&#x2F;2协议漏洞发现：2026 NDSS</p>
+<p>HTTP&#x2F;2 协议漏洞发现：NDSS 2025</p>
 <p><a target="_blank" rel="noopener" href="https://www.ndss-symposium.org/wp-content/uploads/2025-1086-paper.pdf">https://www.ndss-symposium.org/wp-content/uploads/2025-1086-paper.pdf</a></p>
 <ul>
-<li>发现两类HTTP协议设计脆弱性</li>
-<li>HTTP2 Server Push和Signed HTTP Exchange</li>
-<li>影响大量浏览器和网站</li>
+<li>发现两类 HTTP 协议设计脆弱性。</li>
+<li>HTTP&#x2F;2 Server Push 和 Signed HTTP Exchange</li>
+<li>影响大量浏览器和网站。</li>
 </ul>
-<h2 id="个人考核赛"><a href="#个人考核赛" class="headerlink" title="个人考核赛"></a>个人考核赛</h2><p>最后一天有个个人考核赛，内容是每个方向一个选择题，一个简单题和一个中等题，有Pwn，Web, Crypto, Reverse和Misc五个方向，时间是从上午九点到下午一点。</p>
-<p>最终把Pwn和Misc AK了，拿下第三名</p>
-<p><img src="/../images/2026qxy/ak.png" alt="AK"></p>
-<p>题目本身而言不是很难，但是非常二括号的一点是不让用自己电脑，只能用机房电脑。本来以为能提供一些做题环境（例如Kali 虚拟机，各种逆向用&#x2F;流量分析用工具），结果只提供了一个ghidra和Java环境，而且Java还没有配置环境变量，需要啥东西都得自己现下载。万幸的是电脑开启了WSL环境，能比较好地配置Pwn题的环境。</p>
 <blockquote>
-<p>没注意电脑还开着360，还把我ghidra反编译功能给整虚无了，我还以为是程序问题嗯看汇编做了俩Pwn（Pwn逆向倒也不复杂），后来才发现是二括号360干的，气得我直接把360害死了</p>
+<p>⚠️ 修正（2026-10 审阅）：这篇是 <strong>NDSS 2025</strong>（PDF 编号 2025-1086；2026 年的 accepted papers 里没有这一条），标题为 “Cross-Origin Web Attacks via HTTP&#x2F;2 Server Push and Signed HTTP Exchange”。SXG 是独立规范、并不在 HTTP&#x2F;2 帧层里；两者的共同根因是用证书 SAN 定义 origin，从而放宽了同源策略。所以归类写成“跨源 Web 攻击（Server Push &#x2F; SXG）”更准确。</p>
 </blockquote>
-<p>前期一直在配Pwn的环境，直到Pwn2做了一部分才配置完成。Pwn1 是一个一般通过的栈溢出，Pwn2 是一个堆UAF但是缺少edit功能，不过可以通过unsorted bin的合并特性来进行UAF修改操作。Misc1 是一个Docker 镜像，解压然后寻找敏感信息即可。Misc2 联系Misc1 通过后者的一个加密去解密流量包中的内容，最后得到一个AES key，在线解密flag即可</p>
+<h2 id="个人考核赛"><a href="#个人考核赛" class="headerlink" title="个人考核赛"></a>个人考核赛</h2><p>最后一天有个个人考核赛，内容是每个方向一个选择题，一个简单题和一个中等题，有 Pwn，Web，Crypto，Reverse 和 Misc 五个方向，时间是从上午九点到下午一点。</p>
+<p>最终把 Pwn 和 Misc AK 了，拿下第三名。</p>
+<p><img src="/../images/2026qxy/ak.png" alt="AK"></p>
+<p>题目本身而言不是很难，但是非常二括号的一点是不让用自己电脑，只能用机房电脑。本来以为能提供一些做题环境（例如 Kali 虚拟机，各种逆向用&#x2F;流量分析用工具），结果只提供了一个 ghidra 和 Java 环境，而且 Java 还没有配置环境变量，需要啥东西都得自己现下载。万幸的是电脑开启了 WSL 环境，能比较好地配置 Pwn 题的环境。</p>
 <blockquote>
-<p>AES key一开始把1和l看混了死活解不出来得浪费了一个多小时，不过即使有时间Reverse估计也出不来</p>
+<p>没注意电脑还开着 360，还把我 ghidra 反编译功能给整虚无了，我还以为是程序问题嗯看汇编做了俩 Pwn（Pwn 逆向倒也不复杂），后来才发现是二括号 360 干的，气得我直接把 360 害死了，让我们为它默哀一个普朗克时间，，，</p>
+</blockquote>
+<p>前期一直在配 Pwn 的环境，直到 Pwn2 做了一部分才配置完成。Pwn1 是一个一般通过的栈溢出，Pwn2 是一个堆 UAF 但是缺少 edit 功能，不过可以借 free 时合并出的 chunk overlap 来改写已释放块的内容。Misc1 是一个 Docker 镜像，解压然后寻找敏感信息即可。Misc2 联系 Misc1 通过后者的一个加密去解密流量包中的内容，最后得到一个 AES key，在线解密 flag 即可。</p>
+<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：合并发生在 free 时（<code>_int_free</code> 里的前后向合并 + unlink），unsorted bin 本身并不提供“改写已释放 chunk”的能力；能改内容的是 <strong>chunk overlap</strong>——合并成大块后再 malloc 回来，覆盖悬垂指针仍指着的旧块。没有相邻 free 或伪造 size 的能力，合并根本不会发生。unsorted bin 真正经典的用法是泄露 libc（fd&#x2F;bk &#x3D; main_arena+96）或 unsorted bin attack。</p>
+</blockquote>
+<blockquote>
+<p>AES key 一开始把 1 和 l 看混了死活解不出来得浪费了一个多小时，不过即使有时间 Reverse 估计也出不来。</p>
 </blockquote>
 
   </div>
@@ -276,7 +284,7 @@
     
     
       <div id="toc-footer" style="display: none">
-        <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BC%9A%E8%AE%AE%E6%80%BB%E7%BB%93"><span class="toc-number">1.</span> <span class="toc-text">会议总结</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#PKU-%E6%99%BA%E8%83%BD%E5%8C%96%E6%BC%8F%E6%B4%9E%E6%8C%96%E6%8E%98%E4%B8%8E%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95-%E6%99%BA%E8%83%BD%E5%8C%96%E7%BD%91%E7%BB%9C%E5%AF%B9%E6%8A%97%E9%97%AE%E9%A2%98%E6%8E%A2%E8%AE%A8"><span class="toc-number">1.1.</span> <span class="toc-text">[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%83%8C%E6%99%AF"><span class="toc-number">1.1.1.</span> <span class="toc-text">背景</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E5%A4%A7%E7%BB%93%E6%9E%84%E6%80%A7%E7%BC%BA%E9%99%B7-%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B%E5%9C%A8%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95%E4%B8%AD%E9%9D%A2%E4%B8%B4%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">1.1.2.</span> <span class="toc-text">三大结构性缺陷:大语言模型在渗透测试中面临的问题</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%9A%BE%E7%82%B9%E4%B8%8E%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88"><span class="toc-number">1.1.3.</span> <span class="toc-text">难点与解决方案</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A5%87%E5%AE%89%E4%BF%A1-%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8"><span class="toc-number">1.2.</span> <span class="toc-text">[奇安信] 供应链安全</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%86%E9%92%A5%E6%B3%84%E6%BC%8F%E6%A3%80%E6%B5%8B%E4%B8%8E%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E8%AF%84%E4%BC%B0"><span class="toc-number">1.2.1.</span> <span class="toc-text">密钥泄漏检测与大规模测量评估</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%BC%80%E6%BA%90%E7%94%9F%E6%80%81%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8%E9%A3%8E%E9%99%A9%E5%88%86%E6%9E%90"><span class="toc-number">1.2.2.</span> <span class="toc-text">开源生态供应链安全风险分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Docker%E7%94%9F%E6%80%81%E5%AE%89%E5%85%A8%E6%80%A7%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E5%88%86%E6%9E%90"><span class="toc-number">1.2.3.</span> <span class="toc-text">Docker生态安全性大规模测量分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%B7%B2%E7%9F%A5%E8%BD%AF%E4%BB%B6%E6%BC%8F%E6%B4%9E%E7%9A%84%E5%BD%B1%E5%93%8D%E8%8C%83%E5%9B%B4%E5%88%86%E6%9E%90"><span class="toc-number">1.2.4.</span> <span class="toc-text">已知软件漏洞的影响范围分析</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Misc"><span class="toc-number">1.3.</span> <span class="toc-text">Misc</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#r3kapig"><span class="toc-number">1.3.1.</span> <span class="toc-text">r3kapig</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Redbud"><span class="toc-number">1.3.2.</span> <span class="toc-text">Redbud</span></a><ol class="toc-child"><li class="toc-item toc-level-5"><a class="toc-link" href="#CTF-Web%E5%8E%86%E5%B9%B4%E9%A2%98%E5%9E%8B%E6%BC%94%E5%8F%98"><span class="toc-number">1.3.2.1.</span> <span class="toc-text">CTF Web历年题型演变</span></a></li><li class="toc-item toc-level-5"><a class="toc-link" href="#%E4%BB%8E%E7%AB%9E%E8%B5%9B%E5%88%B0%E7%A7%91%E7%A0%94"><span class="toc-number">1.3.2.2.</span> <span class="toc-text">从竞赛到科研</span></a></li></ol></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BA%E8%80%83%E6%A0%B8%E8%B5%9B"><span class="toc-number">2.</span> <span class="toc-text">个人考核赛</span></a></li></ol>
+        <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BC%9A%E8%AE%AE%E6%80%BB%E7%BB%93"><span class="toc-number">1.</span> <span class="toc-text">会议总结</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#PKU-%E6%99%BA%E8%83%BD%E5%8C%96%E6%BC%8F%E6%B4%9E%E6%8C%96%E6%8E%98%E4%B8%8E%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95-%E6%99%BA%E8%83%BD%E5%8C%96%E7%BD%91%E7%BB%9C%E5%AF%B9%E6%8A%97%E9%97%AE%E9%A2%98%E6%8E%A2%E8%AE%A8"><span class="toc-number">1.1.</span> <span class="toc-text">[PKU] 智能化漏洞挖掘与渗透测试&amp;智能化网络对抗问题探讨</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%83%8C%E6%99%AF"><span class="toc-number">1.1.1.</span> <span class="toc-text">背景</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E5%A4%A7%E7%BB%93%E6%9E%84%E6%80%A7%E7%BC%BA%E9%99%B7%EF%BC%9A%E5%A4%A7%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B%E5%9C%A8%E6%B8%97%E9%80%8F%E6%B5%8B%E8%AF%95%E4%B8%AD%E9%9D%A2%E4%B8%B4%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">1.1.2.</span> <span class="toc-text">三大结构性缺陷：大语言模型在渗透测试中面临的问题</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%9A%BE%E7%82%B9%E4%B8%8E%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88"><span class="toc-number">1.1.3.</span> <span class="toc-text">难点与解决方案</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A5%87%E5%AE%89%E4%BF%A1-%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8"><span class="toc-number">1.2.</span> <span class="toc-text">[奇安信] 供应链安全</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%86%E9%92%A5%E6%B3%84%E6%BC%8F%E6%A3%80%E6%B5%8B%E4%B8%8E%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E8%AF%84%E4%BC%B0"><span class="toc-number">1.2.1.</span> <span class="toc-text">密钥泄漏检测与大规模测量评估</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%BC%80%E6%BA%90%E7%94%9F%E6%80%81%E4%BE%9B%E5%BA%94%E9%93%BE%E5%AE%89%E5%85%A8%E9%A3%8E%E9%99%A9%E5%88%86%E6%9E%90"><span class="toc-number">1.2.2.</span> <span class="toc-text">开源生态供应链安全风险分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Docker-%E7%94%9F%E6%80%81%E5%AE%89%E5%85%A8%E6%80%A7%E5%A4%A7%E8%A7%84%E6%A8%A1%E6%B5%8B%E9%87%8F%E5%88%86%E6%9E%90"><span class="toc-number">1.2.3.</span> <span class="toc-text">Docker 生态安全性大规模测量分析</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%B7%B2%E7%9F%A5%E8%BD%AF%E4%BB%B6%E6%BC%8F%E6%B4%9E%E7%9A%84%E5%BD%B1%E5%93%8D%E8%8C%83%E5%9B%B4%E5%88%86%E6%9E%90"><span class="toc-number">1.2.4.</span> <span class="toc-text">已知软件漏洞的影响范围分析</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Misc"><span class="toc-number">1.3.</span> <span class="toc-text">Misc</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#r3kapig"><span class="toc-number">1.3.1.</span> <span class="toc-text">r3kapig</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Redbud"><span class="toc-number">1.3.2.</span> <span class="toc-text">Redbud</span></a><ol class="toc-child"><li class="toc-item toc-level-5"><a class="toc-link" href="#CTF-Web-%E5%8E%86%E5%B9%B4%E9%A2%98%E5%9E%8B%E6%BC%94%E5%8F%98"><span class="toc-number">1.3.2.1.</span> <span class="toc-text">CTF Web 历年题型演变</span></a></li><li class="toc-item toc-level-5"><a class="toc-link" href="#%E4%BB%8E%E7%AB%9E%E8%B5%9B%E5%88%B0%E7%A7%91%E7%A0%94"><span class="toc-number">1.3.2.2.</span> <span class="toc-text">从竞赛到科研</span></a></li></ol></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BA%E8%80%83%E6%A0%B8%E8%B5%9B"><span class="toc-number">2.</span> <span class="toc-text">个人考核赛</span></a></li></ol>
       </div>
     
 

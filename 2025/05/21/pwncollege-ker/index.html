@@ -6,16 +6,16 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="HandheldFriendly" content="True">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
-    <meta name="description" content="开端之前总算入门了Linux Kernel Pwn,想着找几个题练练手，注意到pwn.college里边有这样一个专题，于是就给它AK了  其实也就两三天的时间    注：本人所有利用手法均为非预期(?)，正常解法还是得看视频复现  不得不感叹漏洞利用技术发展之迅速，拿最新的利用手法打这种传统UAF简直降维打击   保密一下就不放Exp了，只说一下大概思路  所有Linux版本均为v6.7.9">
+    <meta name="description" content="开端之前总算入门了 Linux Kernel Pwn，想着找几个题练练手，注意到 pwn.college 里边有这样一个专题，于是就给它 AK 了  其实也就两三天的时间    注：本人所有利用手法均为非预期(?)，正常解法还是得看视频复现  不得不感叹漏洞利用技术发展之迅速，拿最新的利用手法打这种传统 UAF 简直降维打击   保密一下就不放 Exp 了，只说一下大概思路  所有 Linux 版">
 <meta property="og:type" content="article">
 <meta property="og:title" content="[pwn.college] Kernel Exploitation 解题记录">
 <meta property="og:url" content="http://example.com/2025/05/21/pwncollege-ker/index.html">
 <meta property="og:site_name" content="Blog de Назриндак">
-<meta property="og:description" content="开端之前总算入门了Linux Kernel Pwn,想着找几个题练练手，注意到pwn.college里边有这样一个专题，于是就给它AK了  其实也就两三天的时间    注：本人所有利用手法均为非预期(?)，正常解法还是得看视频复现  不得不感叹漏洞利用技术发展之迅速，拿最新的利用手法打这种传统UAF简直降维打击   保密一下就不放Exp了，只说一下大概思路  所有Linux版本均为v6.7.9">
+<meta property="og:description" content="开端之前总算入门了 Linux Kernel Pwn，想着找几个题练练手，注意到 pwn.college 里边有这样一个专题，于是就给它 AK 了  其实也就两三天的时间    注：本人所有利用手法均为非预期(?)，正常解法还是得看视频复现  不得不感叹漏洞利用技术发展之迅速，拿最新的利用手法打这种传统 UAF 简直降维打击   保密一下就不放 Exp 了，只说一下大概思路  所有 Linux 版">
 <meta property="og:locale">
 <meta property="og:image" content="http://example.com/images/pwncollege-ker/winner.jpg">
 <meta property="article:published_time" content="2025-05-20T16:43:05.000Z">
-<meta property="article:modified_time" content="2025-05-20T17:40:27.996Z">
+<meta property="article:modified_time" content="2026-10-22T10:47:44.355Z">
 <meta property="article:author" content="NázrinKacsa">
 <meta property="article:tag" content="CTF">
 <meta property="article:tag" content="pwn">
@@ -177,7 +177,7 @@
   
 
   <div class="content e-content" itemprop="articleBody">
-    <h2 id="开端"><a href="#开端" class="headerlink" title="开端"></a>开端</h2><p>之前总算入门了Linux Kernel Pwn,想着找几个题练练手，<del>注意到</del>pwn.college里边有这样一个专题，于是就给它AK了</p>
+    <h2 id="开端"><a href="#开端" class="headerlink" title="开端"></a>开端</h2><p>之前总算入门了 Linux Kernel Pwn，想着找几个题练练手，<del>注意到</del> pwn.college 里边有这样一个专题，于是就给它 AK 了</p>
 <blockquote>
 <p>其实也就两三天的时间</p>
 </blockquote>
@@ -185,41 +185,47 @@
 <blockquote>
 <p>注：本人所有利用手法均为非预期(?)，正常解法还是得看视频复现</p>
 <blockquote>
-<p>不得不感叹漏洞利用技术发展之迅速，拿最新的利用手法打这种传统UAF简直降维打击</p>
+<p>不得不感叹漏洞利用技术发展之迅速，拿最新的利用手法打这种传统 UAF 简直降维打击</p>
 </blockquote>
 </blockquote>
-<p>保密一下就不放Exp了，只说一下大概思路</p>
+<p>保密一下就不放 Exp 了，只说一下大概思路</p>
 <blockquote>
-<p>所有Linux版本均为<strong>v6.7.9</strong></p>
+<p>所有 Linux 版本均为<strong>v6.7.9</strong></p>
 </blockquote>
-<h2 id="challenge1"><a href="#challenge1" class="headerlink" title="challenge1"></a>challenge1</h2><p>刚开始吓我一跳，自己用<code>kmem_cache_creat</code>造了一个slab，还以为要cross cache attack<del>（记着待会要用）</del><br>仔细一分析，发现是一种最简单的UAF,很长的越界写&#x2F;读，大小为kmalloc-512（如果是kmalloc分配的话），而且获取flag不用提权，它直接读到一个堆块里边了。<br>简单审计发现好像可以堆喷该文件（&#x2F;proc&#x2F;kheap），尝试发现确实可以，直接堆喷（其实两个就够了）文件，通过越界读读取相邻存放flag堆块里边的flag</p>
+<h2 id="challenge1"><a href="#challenge1" class="headerlink" title="challenge1"></a>challenge1</h2><p>刚开始吓我一跳，自己用 <code>kmem_cache_creat</code> 造了一个 slab，还以为要 cross cache attack<del>（记着待会要用）</del><br>仔细一分析，发现是一种最简单的 UAF，很长的越界写&#x2F;读，大小为 kmalloc-512（如果是 kmalloc 分配的话），而且获取 flag 不用提权，它直接读到一个堆块里边了。<br>简单审计发现好像可以堆喷该文件（&#x2F;proc&#x2F;kheap），尝试发现确实可以，直接堆喷（其实两个就够了）文件，通过越界读读取相邻存放 flag 堆块里边的 flag</p>
 <blockquote>
-<p>独立slab的好处就是你能比较清楚得把控堆块排列与个数，因为一般只有该模块使用不会有其他的资源抢夺，但肯定比不上用户态heap的精准把握</p>
+<p>独立 slab 的好处就是你能比较清楚地把控堆块排列与个数，因为一般只有该模块使用不会有其他的资源抢夺，但肯定比不上用户态 heap 的精准把握</p>
 </blockquote>
-<h2 id="challenge2"><a href="#challenge2" class="headerlink" title="challenge2"></a>challenge2</h2><p>依旧是独立slab,这一次没有后门flag了，需要提权。<br>分析发现很长的越界写&#x2F;读直接cross-cache overflow即可，给了一个函数调用我还真不大清楚怎么用（）</p>
-<p>通过pgv堆喷order-1的pages,先free第一个页，堆喷文件&#x2F;proc&#x2F;kheap占用，再free第二个页，堆喷cred_jar占用，通过越界写直接改cred_jar，成功率很高</p>
+<h2 id="challenge2"><a href="#challenge2" class="headerlink" title="challenge2"></a>challenge2</h2><p>依旧是独立 slab，这一次没有后门 flag 了，需要提权。<br>分析发现很长的越界写&#x2F;读直接 cross-cache overflow 即可，给了一个函数调用我还真不大清楚怎么用（）</p>
+<p>通过 pgv 堆喷 pages 来做页级堆风水，先 free 第一个页，堆喷文件&#x2F;proc&#x2F;kheap 占用，再 free 第二个页，堆喷 cred_jar 占用，通过越界写直接改 cred_jar，成功率很高</p>
 <blockquote>
-<p>堆喷cred_jar用<code>setuid(1000)</code>即可，但要注意数量。由于远程是比较接近实际环境的可能要多喷射一些，本地可以少一点</p>
+<p>⚠️ 修正（2026-10 审阅）：AF_PACKET 的 pgv 每块是一次 <code>__get_free_pages(gfp, order)</code>，释放时 <code>free_pg_vec()</code> 里是 <code>free_pages((unsigned long)buf, order)</code> 整块还回 buddy，并没有单页释放接口，所以“order-1 的 block 先 free 第一页、再 free 第二页”是做不到的。要让原句成立，这里的原语实际上得是 order-0（一块就一页），或者用了别的构造（pipe 的 <code>alloc_page()</code> &#x2F; <code>msg_msgseg</code>）。</p>
 </blockquote>
-<h2 id="challenge3"><a href="#challenge3" class="headerlink" title="challenge3"></a>challenge3</h2><p>依旧是独立slab,这一次没有越界读写了，这就需要cross-cache attack了。<br>其余功能还是一样，漏洞只有UAF了</p>
-<p>通过构造特定数量的堆结构，并free特定堆块来填充满freelist，这样在遇到empty slab时，会调用<code>__slab_free</code>将其释放，从而得到一个page UAF原语</p>
-<p>利用思路还是堆喷cred_jar并用page UAF修改，成功率很高</p>
+<blockquote>
+<p>堆喷 cred_jar 用 <code>setuid(1000)</code> 即可，但要注意数量。由于远程是比较接近实际环境的，可能要多喷射一些，本地可以少一点</p>
+</blockquote>
+<h2 id="challenge3"><a href="#challenge3" class="headerlink" title="challenge3"></a>challenge3</h2><p>依旧是独立 slab，这一次没有越界读写了，这就需要 cross-cache attack 了。<br>其余功能还是一样，漏洞只有 UAF 了</p>
+<p>通过构造特定数量的 partial slab，并 free 特定堆块把 slab 逐个清空，这样后续再有 slab 变空时，<code>__slab_free</code> 会走 <code>slab_empty:</code> 分支 → <code>discard_slab()</code> → <code>free_slab()</code> → <code>__free_pages()</code> 把整页还给 buddy，从而得到一个 page UAF 原语</p>
+<blockquote>
+<p>⚠️ 修正（2026-10 审阅）：原话把“填满 freelist”和“<code>__slab_free</code> 释放页”混成了一件事。①<code>__slab_free()</code> 自身只负责把 object 放回 freelist、更新 <code>inuse</code>，真正还页的是它走到 <code>slab_empty:</code> 之后的 <code>discard_slab()</code> → <code>free_slab()</code> → <code>__free_pages()</code>。②触发条件也不是 freelist 填满，而是 <code>!new.inuse &amp;&amp; n-&gt;nr_partial &gt;= s-&gt;min_partial</code>（2k 缓存的 <code>min_partial = 5</code>），所以要先把 node 的 partial 水位顶上去。③多数 slab 先进 per-CPU partial：<code>put_cpu_partial()</code> 会把它冻结，得攒够 <code>s-&gt;cpu_partial_slabs</code>（2k 为 3）被挤出去、且 node 水位已满，才会真的 discard。④已经被冻结（<code>was_frozen</code>）的 slab，后续 free 直接走 <code>FREE_FROZEN</code> 返回，不会再释放页。</p>
+</blockquote>
+<p>利用思路还是堆喷 cred_jar 并用 page UAF 修改，成功率很高</p>
 <h2 id="challenge4-5"><a href="#challenge4-5" class="headerlink" title="challenge4 ~ 5"></a>challenge4 ~ 5</h2><blockquote>
-<p>本来想好好做一下，但是不会by pass kaslr,看了PPT才知道要通过oops获取内核信息（这就是为什么很多内核题都会有panic_on_oops的设定）</p>
+<p>本来想好好做一下，但是不会 bypass kaslr，看了 PPT 才知道要通过 oops 获取内核信息（这就是为什么很多内核题都会有 panic_on_oops 的设定）</p>
 </blockquote>
-<p>challenge4多了kaslr，不影响任何步骤，利用同challenge3<br>challenge5看都没看直接打的，貌似是少了奇怪的函数调用，但我本身就不知道怎么利用（）</p>
-<h2 id="challenge6"><a href="#challenge6" class="headerlink" title="challenge6"></a>challenge6</h2><p>不是独立slab了，申请的堆块全都来自kmalloc-512，漏洞依旧是UAF，但是没有了读取功能，不过给了后门flag</p>
+<p>challenge4 多了 kaslr，不影响任何步骤，利用同 challenge3<br>challenge5 看都没看直接打的，貌似是少了奇怪的函数调用，但我本身就不知道怎么利用（）</p>
+<h2 id="challenge6"><a href="#challenge6" class="headerlink" title="challenge6"></a>challenge6</h2><p>不是独立 slab 了，申请的堆块全都来自 kmalloc-512，漏洞依旧是 UAF，但是没有了读取功能，不过给了后门 flag</p>
 <blockquote>
 <p>读都不用读，闭着眼睛往里写就行，只需一个字节</p>
 </blockquote>
-<p>有请<code>pipe_buffer</code>上场，给大家来点小小的page UAF震撼</p>
-<p>甚至不用堆喷cred_jar，直接堆喷flag即可（flag写入了一份kmalloc-512，多喷一点很容易取走UAF page的），用pipe读取</p>
-<h2 id="challenge7-8"><a href="#challenge7-8" class="headerlink" title="challenge7 ~ 8"></a>challenge7 ~ 8</h2><p>challenge7和challenge6功能和漏洞都一样，就是没有了后门flag，依然page UAF堆喷cred_jar，UAF改写即可，成功率挺高的</p>
-<p>challenge8好像在<code>copy_from_user</code>之前加了一个检验<code>__check_object_size</code>，然而page UAF才不管这些:)，利用手法同上</p>
+<p>有请 <code>pipe_buffer</code> 上场，给大家来点小小的 page UAF 震撼</p>
+<p>甚至不用堆喷 cred_jar，直接堆喷 flag 即可（flag 写入了一份 kmalloc-512，多喷一点很容易取走 UAF page 的），用 pipe 读取</p>
+<h2 id="challenge7-8"><a href="#challenge7-8" class="headerlink" title="challenge7 ~ 8"></a>challenge7 ~ 8</h2><p>challenge7 和 challenge6 功能和漏洞都一样，就是没有了后门 flag，依然 page UAF 堆喷 cred_jar，UAF 改写即可，成功率挺高的</p>
+<p>challenge8 好像在 <code>copy_from_user</code> 之前加了一个检验 <code>__check_object_size</code>，然而 page UAF 才不管这些:)，利用手法同上</p>
 <h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><blockquote>
-<p>只能说太伟大了page UAF &amp; cross cache，这种利用手法过于震撼了，完完全全是通杀</p>
+<p>只能说太伟大了 page UAF &amp; cross cache，这种利用手法过于震撼了，完完全全是通杀</p>
 </blockquote>
-<p>新方法没学到几个，只是练习了一下老方法，有空还得看一下提供的资料PPT和视频。</p>
+<p>新方法没学到几个，只是练习了一下老方法，有空还得看一下提供的资料 PPT 和视频。</p>
 
   </div>
 </article>
